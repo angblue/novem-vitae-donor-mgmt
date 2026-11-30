@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novem Vitae Donor Management Assistant</title>
+<style>
+  :root{
+    --navy:#16233D;
+    --steely:#5B7A99;
+    --sage:#7A8B7A;
+    --orange:#C65A2E;
+    --mist:#F4F6F7;
+    --ink:#1d2733;
+    --muted:#5a6b7d;
+    --line:#d7dee5;
+    --red:#a33a2a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--mist);color:var(--ink);line-height:1.5}
+  .wrap{max-width:860px;margin:0 auto;padding:0 16px 48px}
+  header.top{background:var(--navy);color:#fff;padding:18px 0 14px}
+  header.top .wrap{padding-bottom:0}
+  header.top h1{margin:0;font-size:22px;letter-spacing:.2px;display:flex;align-items:center;gap:12px}
+  header.top h1 img{width:48px;height:48px;border-radius:10px;object-fit:cover;display:block;flex:0 0 auto}
+  header.top p{margin:4px 0 0;color:#c8d3de;font-size:14px}
+  h2{color:var(--navy);margin:24px 0 8px;font-size:20px}
+  h3{color:var(--navy);margin:0 0 6px;font-size:17px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
+  .muted{color:var(--muted);font-size:14px}
+  .small{font-size:13px}
+  label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px;color:var(--navy)}
+  input[type=email],input[type=password],input[type=text]{width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--steely);border-radius:8px;background:#fff;color:var(--ink)}
+  input:focus,textarea:focus{outline:2px solid var(--steely);outline-offset:1px}
+  textarea{width:100%;min-height:110px;padding:11px 12px;font-size:16px;border:1px solid var(--steely);border-radius:8px;background:#fff;color:var(--ink);font-family:inherit;resize:vertical}
+  button{font-size:16px;border-radius:8px;padding:11px 18px;cursor:pointer;border:1px solid transparent}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .btn-primary{background:var(--orange);color:#fff;font-weight:700}
+  .btn-secondary{background:#fff;color:var(--navy);border-color:var(--steely);font-weight:600}
+  .btn-ghost{background:none;color:var(--navy);border:none;text-decoration:underline;padding:6px 4px}
+  .btn-block{width:100%;margin-top:14px}
+  .error{background:#fbeeea;color:var(--red);border:1px solid #e5b8ac;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:14px}
+  .error:empty{display:none}
+  .notice{background:#eef3ee;color:#33502f;border:1px solid #c3d2c3;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:14px}
+  .notice:empty{display:none}
+  .disclaimer{background:#fdf6ee;border:1px solid #e8cfae;border-radius:12px;padding:14px 18px;margin:14px 0;font-size:14px;color:#5c4a2a}
+  .disclaimer b{color:#7a4d16}
+  /* chat */
+  .chat-log{display:flex;flex-direction:column;gap:14px;margin:14px 0}
+  .msg{border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.6;overflow-wrap:break-word}
+  .msg.user{background:var(--navy);color:#fff;align-self:flex-end;max-width:88%;white-space:pre-wrap}
+  .msg.assistant{background:#fff;border:1px solid var(--line);align-self:flex-start;width:100%}
+  .msg.assistant h2,.msg.assistant h3{margin:14px 0 6px}
+  .msg.assistant h2:first-child,.msg.assistant h3:first-child{margin-top:0}
+  .msg.assistant h2{font-size:17px}
+  .msg.assistant h3{font-size:15px}
+  .msg.assistant p{margin:8px 0}
+  .msg.assistant ul,.msg.assistant ol{margin:8px 0;padding-left:22px}
+  .msg.assistant li{margin:4px 0}
+  .msg.assistant table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+  .msg.assistant th,.msg.assistant td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  .msg.assistant th{background:var(--mist);color:var(--navy)}
+  .msg .who{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--steely);display:block;margin-bottom:6px}
+  .msg.user .who{color:#c8d3de}
+  .msg.typing{color:var(--muted);font-style:italic}
+  .composer{display:flex;flex-direction:column;gap:10px}
+  .composer-row{display:flex;gap:10px;flex-wrap:wrap}
+  .sample-cases{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .sample-btn{background:#fff;border:1px solid var(--steely);color:var(--navy);border-radius:20px;padding:7px 13px;font-size:13px;font-weight:600}
+  .sample-btn:hover{border-color:var(--navy)}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0}
+  .topbar .who-line{font-size:14px;color:var(--muted)}
+  footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);text-align:center}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1><img src="/novi-cat.webp" alt="Novi the cat"> Novem Vitae Donor Management Assistant</h1>
+    <p>Training and decision support for brain-dead organ donors — adult and pediatric. Paste the donor's vitals, labs, and hemodynamics, or describe a scenario, and get the best next step.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="disclaimer">
+    <b>Training and decision support only.</b> This is not an order set and not a substitute for the
+    Administrator on Call (AOC) or the medical director. The assistant teaches and recommends; the
+    coordinator, the AOC, and the medical director decide and order. Every calculated dose must be
+    verified with pharmacy or the medical director before administering.
+  </div>
+
+  <!-- Auth -->
+  <div id="auth-view">
+    <div class="card">
+      <h2 id="auth-title">Sign in</h2>
+      <div class="error" id="auth-error"></div>
+      <div class="notice" id="auth-notice"></div>
+      <label for="auth-email">Email</label>
+      <input type="email" id="auth-email" autocomplete="email" placeholder="you@example.com">
+      <label for="auth-password">Password</label>
+      <input type="password" id="auth-password" autocomplete="current-password" placeholder="8+ characters">
+      <div id="seat-wrap" class="hidden">
+        <label for="auth-seat">Seat code</label>
+        <input type="text" id="auth-seat" autocomplete="off" placeholder="DM-XXXXX-XXXXX">
+        <p class="muted small">A seat code is single-use and starts a 4-month seat.</p>
+      </div>
+      <button class="btn-primary btn-block" id="auth-submit">Sign in</button>
+      <p style="text-align:center;margin:14px 0 0">
+        <button class="btn-ghost" id="auth-toggle">Create an account instead</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div id="chat-view" class="hidden">
+    <div class="topbar">
+      <span class="who-line" id="who-line"></span>
+      <span>
+        <button class="btn-secondary" id="new-case-btn">New case</button>
+        <button class="btn-ghost" id="signout-btn">Sign out</button>
+      </span>
+    </div>
+
+    <h2>Try a worked example</h2>
+    <p class="muted">These are the five teaching cases from the design doc. Tap one to load it, edit if you like, then send.</p>
+    <div class="sample-cases" id="sample-cases"></div>
+
+    <div class="chat-log" id="chat-log"></div>
+
+    <div class="card composer">
+      <label for="chat-input">Donor data or scenario</label>
+      <textarea id="chat-input" placeholder="e.g. 54-year-old man, brain-dead, 80 kg. MAP 58 on no pressors. CVP 3. FloTrac SVV 18%. Lactate 2.8. UO 0.3 mL/kg/h. Ventilator TV 500 mL (6.25 mL/kg), PEEP 8. Sinus rhythm. No echo yet."></textarea>
+      <div class="composer-row">
+        <button class="btn-primary" id="send-btn">Send</button>
+        <button class="btn-secondary" id="clear-btn">Clear chat</button>
+      </div>
+      <div class="error" id="chat-error"></div>
+    </div>
+  </div>
+
+  <footer>
+    © 2026 Blue Cat Consulting LLC d/b/a Novem Vitae Consulting. All rights reserved. This content is proprietary.
+    Your license is access, not ownership — no copying, redistribution, or extraction.
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let token = localStorage.getItem('dm_token') || '';
+let messages = []; // {role, content} — the whole case conversation
+let mode = 'signin'; // or 'signup'
+
+function api(path, opts) {
+  opts = opts || {};
+  opts.headers = Object.assign({'Content-Type': 'application/json'}, opts.headers || {});
+  if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+  return fetch(path, opts).then(r => r.json().then(j => ({status: r.status, body: j})));
+}
+
+function showAuth() {
+  $('auth-view').classList.remove('hidden');
+  $('chat-view').classList.add('hidden');
+}
+function showChat(email, seatEnd) {
+  $('auth-view').classList.add('hidden');
+  $('chat-view').classList.remove('hidden');
+  const end = seatEnd ? new Date(seatEnd).toLocaleDateString() : '';
+  $('who-line').textContent = email + (end ? ' · seat through ' + end : '');
+}
+
+function setMode(m) {
+  mode = m;
+  $('auth-title').textContent = m === 'signup' ? 'Create an account' : 'Sign in';
+  $('auth-submit').textContent = m === 'signup' ? 'Create account' : 'Sign in';
+  $('auth-toggle').textContent = m === 'signup' ? 'Sign in instead' : 'Create an account instead';
+  $('seat-wrap').classList.toggle('hidden', m !== 'signup');
+  $('auth-error').textContent = '';
+  $('auth-notice').textContent = '';
+  $('auth-password').setAttribute('autocomplete', m === 'signup' ? 'new-password' : 'current-password');
+}
+
+$('auth-toggle').addEventListener('click', () => setMode(mode === 'signup' ? 'signin' : 'signup'));
+
+$('auth-submit').addEventListener('click', async () => {
+  const email = $('auth-email').value.trim();
+  const password = $('auth-password').value;
+  const seatCode = $('auth-seat').value.trim();
+  $('auth-error').textContent = '';
+  $('auth-submit').disabled = true;
+  try {
+    const path = mode === 'signup' ? '/api/signup' : '/api/signin';
+    const body = mode === 'signup' ? {email, password, seatCode} : {email, password};
+    const res = await api(path, {method: 'POST', body: JSON.stringify(body)});
+    if (!res.body.ok) { $('auth-error').textContent = res.body.error || 'Something went wrong.'; return; }
+    token = res.body.token;
+    localStorage.setItem('dm_token', token);
+    showChat(res.body.email, res.body.seatEnd);
+  } catch (e) {
+    $('auth-error').textContent = 'Could not reach the server. Try again.';
+  } finally {
+    $('auth-submit').disabled = false;
+  }
+});
+
+$('signout-btn').addEventListener('click', async () => {
+  try { await api('/api/signout', {method: 'POST'}); } catch (e) {}
+  token = '';
+  localStorage.removeItem('dm_token');
+  messages = [];
+  $('chat-log').innerHTML = '';
+  showAuth();
+});
+
+$('new-case-btn').addEventListener('click', () => {
+  messages = [];
+  $('chat-log').innerHTML = '';
+  $('chat-input').value = '';
+  $('chat-input').focus();
+});
+$('clear-btn').addEventListener('click', () => {
+  messages = [];
+  $('chat-log').innerHTML = '';
+});
+
+/* ---- minimal markdown rendering (assistant replies) ---- */
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function inline(s) {
+  return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>');
+}
+function renderMarkdown(text) {
+  const lines = text.split('\n');
+  let html = '', inUl = false, inOl = false, inTable = false, para = [];
+  function flushPara() {
+    if (para.length) { html += '<p>' + para.map(inline).join('<br>') + '</p>'; para = []; }
+  }
+  function closeLists() {
+    if (inUl) { html += '</ul>'; inUl = false; }
+    if (inOl) { html += '</ol>'; inOl = false; }
+  }
+  function closeTable() {
+    if (inTable) { html += '</tbody></table>'; inTable = false; }
+  }
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { flushPara(); closeLists(); closeTable(); continue; }
+    const h = line.match(/^(#{1,3})\s+(.*)$/);
+    if (h) {
+      flushPara(); closeLists(); closeTable();
+      const lvl = h[1].length === 1 ? 'h2' : 'h3';
+      html += '<' + lvl + '>' + inline(h[2]) + '</' + lvl + '>';
+      continue;
+    }
+    if (line.startsWith('|') && line.endsWith('|')) {
+      const cells = line.slice(1, -1).split('|').map(c => c.trim());
+      if (cells.every(c => /^:?-{2,}:?$/.test(c))) continue; // separator row
+      if (!inTable) { flushPara(); closeLists(); html += '<table><tbody>'; inTable = true; }
+      html += '<tr>' + cells.map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>';
+      continue;
+    }
+    closeTable();
+    const ul = line.match(/^[-*]\s+(.*)$/);
+    if (ul) {
+      flushPara(); if (!inUl) { closeLists(); html += '<ul>'; inUl = true; }
+      html += '<li>' + inline(ul[1]) + '</li>';
+      continue;
+    }
+    const ol = line.match(/^\d+[.)]\s+(.*)$/);
+    if (ol) {
+      flushPara(); if (!inOl) { closeLists(); html += '<ol>'; inOl = true; }
+      html += '<li>' + inline(ol[1]) + '</li>';
+      continue;
+    }
+    closeLists();
+    para.push(line);
+  }
+  flushPara(); closeLists(); closeTable();
+  return html;
+}
+
+function addMsg(role, content, renderMd) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  const who = document.createElement('span');
+  who.className = 'who';
+  who.textContent = role === 'user' ? 'You' : 'Donor Management Assistant';
+  div.appendChild(who);
+  const body = document.createElement('div');
+  if (renderMd) body.innerHTML = renderMarkdown(content);
+  else body.textContent = content;
+  div.appendChild(body);
+  $('chat-log').appendChild(div);
+  div.scrollIntoView({behavior: 'smooth', block: 'end'});
+  return div;
+}
+
+async function sendChat() {
+  const text = $('chat-input').value.trim();
+  if (!text) return;
+  $('chat-error').textContent = '';
+  $('send-btn').disabled = true;
+  messages.push({role: 'user', content: text});
+  addMsg('user', text, false);
+  $('chat-input').value = '';
+  const typing = addMsg('assistant', 'Thinking…', false);
+  typing.classList.add('typing');
+  try {
+    const res = await api('/api/chat', {method: 'POST', body: JSON.stringify({messages})});
+    typing.remove();
+    if (!res.body.ok) {
+      $('chat-error').textContent = res.body.message || res.body.error || 'Something went wrong.';
+      messages.pop();
+      return;
+    }
+    messages.push({role: 'assistant', content: res.body.reply});
+    addMsg('assistant', res.body.reply, true);
+  } catch (e) {
+    typing.remove();
+    messages.pop();
+    $('chat-error').textContent = 'Could not reach the server. Try again.';
+  } finally {
+    $('send-btn').disabled = false;
+  }
+}
+
+$('send-btn').addEventListener('click', sendChat);
+$('chat-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); sendChat(); }
+});
+
+/* ---- sample cases ---- */
+async function loadSampleCases() {
+  try {
+    const res = await api('/api/sample-cases');
+    if (!res.body.ok) return;
+    const wrap = $('sample-cases');
+    res.body.cases.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'sample-btn';
+      b.textContent = c.n + '. ' + c.title;
+      b.addEventListener('click', () => {
+        $('chat-input').value = c.input;
+        $('chat-input').focus();
+        $('chat-input').scrollIntoView({behavior: 'smooth', block: 'center'});
+      });
+      wrap.appendChild(b);
+    });
+  } catch (e) { /* sample cases are a convenience, not a blocker */ }
+}
+
+/* ---- restore session ---- */
+(async () => {
+  loadSampleCases();
+  if (!token) { showAuth(); return; }
+  try {
+    const res = await api('/api/me');
+    if (res.body.ok) showChat(res.body.email, res.body.seatEnd);
+    else { token = ''; localStorage.removeItem('dm_token'); showAuth(); }
+  } catch (e) { showAuth(); }
+})();
+</script>
+</body>
+</html>

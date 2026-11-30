@@ -3,12 +3,17 @@
 # web service below. Then set ANTHROPIC_API_KEY in the dashboard (see README).
 # The persistent disk keeps donor-mgmt.db (accounts + seat codes) across
 # restarts and redeploys; the start command symlinks it into place.
+# Custom domain donormgmt.novemvitae.org is declared below (Blueprint-managed
+# services have no Custom Domains control in the dashboard); after a Blueprint
+# sync, Render shows the DNS target to point the CNAME at.
 services:
   - type: web
     name: novem-vitae-donor-mgmt
     env: python
     buildCommand: pip install -r requirements.txt
     startCommand: ln -sf /var/data/donor-mgmt.db donor-mgmt.db && uvicorn server:app --host 0.0.0.0 --port $PORT
+    domains:
+      - donormgmt.novemvitae.org
     envVars:
       - key: ANTHROPIC_API_KEY
         sync: false

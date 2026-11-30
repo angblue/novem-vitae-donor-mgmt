@@ -1,0 +1,27 @@
+[
+  {
+    "n": 1,
+    "title": "Adult hypotension, hypovolemic (fluids first)",
+    "input": "54-year-old man, brain-dead, 80 kg. MAP 58 mm Hg on no pressors. Heart rate 118. CVP 3 mm Hg. FloTrac SVV 18%. Lactate 2.8 mmol/L. UO 0.3 mL/kg/h over the last hour. Sodium 148, glucose 165, pH 7.36. Ventilator: volume control, TV 500 mL (6.25 mL/kg), PEEP 8, FiO₂ 0.4, SpO₂ 96%. Sinus rhythm. No echo yet."
+  },
+  {
+    "n": 2,
+    "title": "Pediatric case (age-based pressures, weight-based dosing)",
+    "input": "6-year-old girl, 20 kg, brain-dead. SBP 78, DBP 40, MAP 52 mm Hg. Heart rate 132. CVP 4 mm Hg. UO 0.4 mL/kg/h. Sodium 152, glucose 210, pH 7.32. Lactate 2.4. Ventilator TV 6 mL/kg, PEEP 8. No pressors. No echo yet. UO has been 3.5 mL/kg/h for the last 2 hours with rising sodium."
+  },
+  {
+    "n": 3,
+    "title": "Mixed monitoring: FloTrac + arterial line + echo (contractility problem)",
+    "input": "47-year-old woman, brain-dead, 70 kg. Arterial line MAP 62 mm Hg on norepinephrine 0.15 mcg/kg/min. Heart rate 104. CVP 11 mm Hg. FloTrac SVV 9%, cardiac index 1.9 L/min/m², SVI 28 mL/m². Echo: LVEF 35%, global hypokinesis, no regional wall-motion abnormality, no significant valvular disease. Lactate 3.1 mmol/L (rising from 2.2). UO 0.6 mL/kg/h. Sodium 150, glucose 175, pH 7.34. Ventilator TV 8 mL/kg, PEEP 8, sinus rhythm. Cold peripheries."
+  },
+  {
+    "n": 4,
+    "title": "Catecholamine storm (the judgment question)",
+    "input": "38-year-old man with a catastrophic intracranial hemorrhage, herniating. Blood pressure 210/120, MAP 150, heart rate 138, sinus tachycardia. He is not yet declared brain-dead. The coordinator asks: \"Do I treat this hypertension?\""
+  },
+  {
+    "n": 5,
+    "title": "Cardiac optimization bundle (stunned heart, HRT + time + serial echo)",
+    "input": "29-year-old man, brain-dead after a gunshot wound to the head. First echo: LVEF 30%, apical akinesis, wall-motion abnormality not respecting a coronary territory. MAP 62 on norepinephrine 0.3 mcg/kg/min and dopamine 8 mcg/kg/min. CVP 9. Lactate 2.5. UO 0.8 mL/kg/h. Sodium 147, glucose 160, pH 7.38. No known cardiac history. The transplant team asks whether the heart can be used."
+  }
+]

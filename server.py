@@ -1,0 +1,535 @@
+"""Novem Vitae Donor Management Assistant — standalone backend.
+
+FastAPI app. Run with:
+    venv/bin/uvicorn server:app --host 0.0.0.0 --port 8000
+
+The Anthropic API key is NEVER in this file or any client-side file.
+Claude is called server-side only, via the custom.anthropic connector
+surrogate (preferred on this VM) or the ANTHROPIC_API_KEY env var
+(fallback, e.g. on Render). See claude_reply() below.
+
+The assistant's instructions (the 20 rules + the fixed 10-part output
+format) live in system-prompt.md — copied verbatim from the Donor
+Management Assistant design doc, Section 2. The knowledge base is
+donor-management-guide.md — the approved Novem Vitae Donor Management
+Guide, copied verbatim. Neither file's clinical content is edited here.
+"""
+import calendar
+import hashlib
+import json
+import os
+import secrets
+import sqlite3
+import sys
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "donor-mgmt.db")
+PROMPT_PATH = os.path.join(BASE_DIR, "system-prompt.md")
+GUIDE_PATH = os.path.join(BASE_DIR, "donor-management-guide.md")
+CASES_PATH = os.path.join(BASE_DIR, "sample-cases.json")
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+CAT_PATH = os.path.join(BASE_DIR, "novi-cat.webp")
+
+ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
+ANTHROPIC_MODEL = "claude-sonnet-5-5"
+
+# ---------------------------------------------------------------- data load
+
+with open(PROMPT_PATH, encoding="utf-8") as f:
+    RULES_TEXT = f.read()
+with open(GUIDE_PATH, encoding="utf-8") as f:
+    GUIDE_TEXT = f.read()
+with open(CASES_PATH, encoding="utf-8") as f:
+    SAMPLE_CASES = json.load(f)
+
+# Framing only — the clinical content is the rules + the guide, verbatim.
+SYSTEM_PROMPT = (
+    "You are the Donor Management Assistant for Novem Vitae Consulting. "
+    "Your knowledge is the Donor Management Guide — Novem Vitae Consulting, "
+    "included below in full. It carries every target, dose, and threshold "
+    "with its public-source citation (A1–A28). When you cite a source, cite "
+    "the guide section and the source number (for example, 'Guide §9, "
+    "hypernatremia table (A8, A14)' or 'Guide §5, SVV validity (A22)'). "
+    "The 'source library' your rules refer to IS this guide. If the guide "
+    "does not cover the question, say so plainly and escalate (Rule 14). "
+    "You are not a doctor, not an order writer, and you never write orders.\n\n"
+    "--- YOUR INSTRUCTIONS (20 RULES + OUTPUT FORMAT) ---\n\n"
+    + RULES_TEXT
+    + "\n\n--- YOUR KNOWLEDGE: DONOR MANAGEMENT GUIDE — NOVEM VITAE CONSULTING ---\n\n"
+    + GUIDE_TEXT
+)
+
+ASSISTANT_NOT_CONNECTED = {
+    "ok": False,
+    "error": "assistant_not_connected",
+    "message": (
+        "The assistant isn't connected right now — it needs an Anthropic "
+        "API key. (Angela: add a fresh key and restart the server.)"
+    ),
+}
+
+# ---------------------------------------------------------------- db
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    conn = get_db()
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY,
+            email TEXT UNIQUE,
+            password_hash TEXT,
+            salt TEXT,
+            seat_end TEXT,
+            created_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS seat_codes (
+            code TEXT PRIMARY KEY,
+            note TEXT,
+            used_by TEXT NULL,
+            used_at TEXT NULL,
+            created_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS sessions (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER,
+            created_at TEXT
+        );
+        """
+    )
+    conn.commit()
+    conn.close()
+
+
+init_db()
+
+# ---------------------------------------------------------------- helpers
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def add_months(dt, months):
+    """Add calendar months, clamping the day (e.g. Jan 31 + 1mo = Feb 28)."""
+    month = dt.month - 1 + months
+    year = dt.year + month // 12
+    month = month % 12 + 1
+    day = min(dt.day, calendar.monthrange(year, month)[1])
+    return dt.replace(year=year, month=month, day=day)
+
+
+def seat_active(seat_end):
+    if not seat_end:
+        return False
+    try:
+        return datetime.now(timezone.utc) < datetime.fromisoformat(seat_end)
+    except ValueError:
+        return False
+
+
+def hash_password(password, salt):
+    return hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt.encode("utf-8"), 200000
+    ).hex()
+
+
+def new_seat_code():
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no I, O, 0, 1 (avoid confusion)
+    return "DM-" + "".join(secrets.choice(alphabet) for _ in range(5)) + "-" + "".join(
+        secrets.choice(alphabet) for _ in range(5)
+    )
+
+
+def issue_code(note=""):
+    code = new_seat_code()
+    conn = get_db()
+    try:
+        conn.execute(
+            "INSERT INTO seat_codes (code, note, created_at) VALUES (?, ?, ?)",
+            (code, note, now_iso()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return code
+
+
+def get_user_by_token(authorization):
+    """Resolve a Bearer token to a user row, or None."""
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token = authorization[len("Bearer "):].strip()
+    if not token:
+        return None
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT u.* FROM users u JOIN sessions s ON s.user_id = u.id "
+            "WHERE s.token = ?",
+            (token,),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def require_auth(authorization):
+    user = get_user_by_token(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail={"ok": False, "error": "unauthorized"})
+    return user
+
+
+def require_active_seat(user):
+    if not seat_active(user["seat_end"]):
+        raise HTTPException(
+            status_code=403, detail={"ok": False, "error": "seat_expired"}
+        )
+    return user
+
+
+def user_public(user):
+    return {
+        "ok": True,
+        "email": user["email"],
+        "seatEnd": user["seat_end"],
+        "seatActive": seat_active(user["seat_end"]),
+    }
+
+
+# ---------------------------------------------------------------- Claude
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        raise RuntimeError("redirect refused, verify the endpoint")
+
+
+def _anthropic_post(messages, use_surrogate):
+    """One POST to the Anthropic Messages API. Returns the reply text.
+
+    use_surrogate=True: the custom.anthropic connector surrogate places a
+    stand-in in the x-api-key header and Muse swaps in the real credential.
+    use_surrogate=False: the ANTHROPIC_API_KEY env var is used directly.
+    Raises on any failure; callers decide whether to fall back.
+    """
+    body_dict = {
+        "model": ANTHROPIC_MODEL,
+        "max_tokens": 4096,
+        # claude-sonnet-5-5 spends output tokens on thinking blocks by
+        # default, which starves the visible reply (max_tokens hit with the
+        # answer cut off mid-sentence). "between_tools" turns pre-response
+        # thinking off for this model, so all 4096 tokens are visible text.
+        "thinking": {"type": "between_tools"},
+        "system": SYSTEM_PROMPT,
+        "messages": messages,
+    }
+    body = json.dumps(body_dict).encode("utf-8")
+    request = urllib.request.Request(ANTHROPIC_URL, data=body, method="POST")
+    request.add_header("Content-Type", "application/json")
+    request.add_header("anthropic-version", "2023-06-01")
+    if use_surrogate:
+        sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+        from dynamic_credentials import add_surrogate_to_request
+
+        add_surrogate_to_request(
+            request, "custom.anthropic", allowed_hosts=["api.anthropic.com"]
+        )
+    else:
+        request.add_header("x-api-key", os.environ["ANTHROPIC_API_KEY"])
+    try:
+        response = urllib.request.build_opener(NoRedirect()).open(request, timeout=120)
+    except urllib.error.HTTPError as e:
+        # If the API ever rejects the thinking parameter (e.g. a different
+        # model), retry once without it rather than failing the chat.
+        try:
+            err_body = e.read().decode("utf-8", "replace")
+        except Exception:
+            err_body = ""
+        if e.code == 400 and "thinking" in err_body:
+            body_dict.pop("thinking", None)
+            body = json.dumps(body_dict).encode("utf-8")
+            request = urllib.request.Request(ANTHROPIC_URL, data=body, method="POST")
+            request.add_header("Content-Type", "application/json")
+            request.add_header("anthropic-version", "2023-06-01")
+            if use_surrogate:
+                add_surrogate_to_request(
+                    request, "custom.anthropic", allowed_hosts=["api.anthropic.com"]
+                )
+            else:
+                request.add_header("x-api-key", os.environ["ANTHROPIC_API_KEY"])
+            response = urllib.request.build_opener(NoRedirect()).open(
+                request, timeout=120
+            )
+        else:
+            raise
+    with response as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    return "".join(
+        block.get("text", "")
+        for block in payload.get("content", [])
+        if block.get("type") == "text"
+    )
+
+
+def claude_reply(messages):
+    """Try the connector surrogate first, then the env-var key.
+
+    Raises RuntimeError("assistant_not_connected") when neither works.
+    """
+    # (1) Connector surrogate.
+    try:
+        return _anthropic_post(messages, use_surrogate=True)
+    except ImportError:
+        pass  # surrogate machinery unavailable; try the env key
+    except urllib.error.HTTPError as e:
+        if e.code not in (401, 403):
+            raise
+        # Auth rejected by the surrogate path — fall through to env key.
+    except Exception:
+        # Network/transport failure on the surrogate path — try the env key.
+        pass
+
+    # (2) ANTHROPIC_API_KEY env var.
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        try:
+            return _anthropic_post(messages, use_surrogate=False)
+        except Exception:
+            pass
+
+    # (3) Nothing worked.
+    raise RuntimeError("assistant_not_connected")
+
+
+def assistant_available():
+    """Cheap health check: env key set, or the surrogate import works."""
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return True
+    try:
+        sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+        from dynamic_credentials import add_surrogate_to_request  # noqa: F401
+
+        return True
+    except Exception:
+        return False
+
+
+# ---------------------------------------------------------------- app
+
+app = FastAPI(title="Novem Vitae Donor Management Assistant")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+def health():
+    return {
+        "ok": True,
+        "assistant": "connected" if assistant_available() else "not_connected",
+        "rules_chars": len(RULES_TEXT),
+        "guide_chars": len(GUIDE_TEXT),
+        "sample_cases": len(SAMPLE_CASES),
+    }
+
+
+@app.get("/api/sample-cases")
+def sample_cases():
+    return {"ok": True, "cases": SAMPLE_CASES}
+
+
+@app.post("/api/signup")
+async def signup(request: Request):
+    data = await request.json()
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+    seat_code = (data.get("seatCode") or "").strip().upper()
+
+    if "@" not in email or "." not in email.split("@")[-1]:
+        return JSONResponse({"ok": False, "error": "Enter a valid email address."})
+    if len(password) < 8:
+        return JSONResponse(
+            {"ok": False, "error": "Password must be at least 8 characters."}
+        )
+    if not seat_code:
+        return JSONResponse({"ok": False, "error": "A seat code is required."})
+
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT * FROM seat_codes WHERE code = ?", (seat_code,)
+        ).fetchone()
+        if not row:
+            return JSONResponse({"ok": False, "error": "Seat code not found."})
+        if row["used_by"] is not None:
+            return JSONResponse(
+                {"ok": False, "error": "That seat code has already been used."}
+            )
+        if conn.execute(
+            "SELECT id FROM users WHERE email = ?", (email,)
+        ).fetchone():
+            return JSONResponse(
+                {"ok": False, "error": "That email is already registered. Try signing in."}
+            )
+
+        salt = secrets.token_hex(16)
+        seat_end = add_months(datetime.now(timezone.utc), 4).isoformat()
+        created = now_iso()
+        cur = conn.execute(
+            "INSERT INTO users (email, password_hash, salt, seat_end, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (email, hash_password(password, salt), salt, seat_end, created),
+        )
+        user_id = cur.lastrowid
+        conn.execute(
+            "UPDATE seat_codes SET used_by = ?, used_at = ? WHERE code = ?",
+            (email, created, seat_code),
+        )
+        token = secrets.token_hex(32)
+        conn.execute(
+            "INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)",
+            (token, user_id, created),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True, "token": token, "email": email, "seatEnd": seat_end}
+
+
+@app.post("/api/signin")
+async def signin(request: Request):
+    data = await request.json()
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT * FROM users WHERE email = ?", (email,)
+        ).fetchone()
+    finally:
+        conn.close()
+    if not row or hash_password(password, row["salt"]) != row["password_hash"]:
+        return JSONResponse(
+            {"ok": False, "error": "Email or password didn't match."}
+        )
+    token = secrets.token_hex(32)
+    conn = get_db()
+    try:
+        conn.execute(
+            "INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)",
+            (token, row["id"], now_iso()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "ok": True,
+        "token": token,
+        "email": row["email"],
+        "seatEnd": row["seat_end"],
+        "seatActive": seat_active(row["seat_end"]),
+    }
+
+
+@app.post("/api/signout")
+def signout(authorization: str = Header(None)):
+    user = require_auth(authorization)
+    token = authorization[len("Bearer "):].strip()
+    conn = get_db()
+    try:
+        conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True}
+
+
+@app.get("/api/me")
+def me(authorization: str = Header(None)):
+    return user_public(require_auth(authorization))
+
+
+@app.post("/api/chat")
+async def chat(request: Request, authorization: str = Header(None)):
+    user = require_active_seat(require_auth(authorization))
+    data = await request.json()
+    messages = data.get("messages")
+
+    if (
+        not isinstance(messages, list)
+        or not messages
+        or any(
+            not isinstance(m, dict)
+            or m.get("role") not in ("user", "assistant")
+            or not isinstance(m.get("content"), str)
+            or not m.get("content").strip()
+            for m in messages
+        )
+    ):
+        return JSONResponse(
+            {"ok": False, "error": "messages must be a non-empty list of {role, content}."}
+        )
+
+    try:
+        reply = claude_reply(messages)
+    except Exception:
+        return JSONResponse(ASSISTANT_NOT_CONNECTED)
+    if not reply or not reply.strip():
+        return JSONResponse(ASSISTANT_NOT_CONNECTED)
+    return {"ok": True, "reply": reply}
+
+
+@app.post("/api/admin/issue-code")
+async def admin_issue_code(request: Request):
+    data = await request.json()
+    admin_key = os.environ.get("ADMIN_KEY")
+    if not admin_key or data.get("adminKey") != admin_key:
+        return JSONResponse(
+            {"ok": False, "error": "admin disabled"}, status_code=403
+        )
+    code = issue_code(data.get("note") or "")
+    return {"ok": True, "code": code}
+
+
+# ---------------------------------------------------------------- frontend
+
+@app.get("/novi-cat.webp")
+def novi_cat():
+    if not os.path.exists(CAT_PATH):
+        raise HTTPException(status_code=404, detail="novi-cat.webp not found")
+    return FileResponse(CAT_PATH, media_type="image/webp")
+
+
+@app.get("/")
+def index():
+    index_path = os.path.join(STATIC_DIR, "index.html")
+    if not os.path.exists(index_path):
+        return JSONResponse(
+            {
+                "ok": True,
+                "message": "Novem Vitae Donor Management Assistant API is running. "
+                "Frontend (static/index.html) not built yet.",
+            }
+        )
+    return FileResponse(index_path, media_type="text/html")
+
+
+if os.path.isdir(STATIC_DIR):
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

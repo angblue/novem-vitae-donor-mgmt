@@ -217,7 +217,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise RuntimeError("redirect refused, verify the endpoint")
 
 
-def _anthropic_post(messages, use_surrogate):
+def _anthropic_post(messages, use_surrogate, system=None, max_tokens=4096):
     """One POST to the Anthropic Messages API. Returns the reply text.
 
     use_surrogate=True: the custom.anthropic connector surrogate places a
@@ -227,13 +227,13 @@ def _anthropic_post(messages, use_surrogate):
     """
     body_dict = {
         "model": ANTHROPIC_MODEL,
-        "max_tokens": 4096,
+        "max_tokens": max_tokens,
         # claude-sonnet-5-5 spends output tokens on thinking blocks by
         # default, which starves the visible reply (max_tokens hit with the
         # answer cut off mid-sentence). "between_tools" turns pre-response
         # thinking off for this model, so all 4096 tokens are visible text.
         "thinking": {"type": "between_tools"},
-        "system": SYSTEM_PROMPT,
+        "system": system if system is not None else SYSTEM_PROMPT,
         "messages": messages,
     }
     body = json.dumps(body_dict).encode("utf-8")
@@ -311,6 +311,43 @@ def claude_reply(messages):
 
     # (3) Nothing worked.
     raise RuntimeError("assistant_not_connected")
+
+
+PHOTO_SYSTEM = (
+    "You read a photo of a hospital bedside monitor and/or IV drip labels for a brain-dead organ donor. "
+    "Return ONLY a JSON object of the form {\"values\": {...}, \"drips\": [...]} — no other text. "
+    "values uses these exact keys when visible: artSbp, artDbp, cuffSbp, cuffDbp, map, hr, spo2, cvp, peep, tv, fio2, pao2, paco2, ph, na, k, lactate, glucose, uo, lvef, sf. "
+    "Values are numbers only (FiO2 as a percent, e.g. 40, not 0.40). Omit any value you cannot read clearly — never guess. "
+    "drips is a list of {\"name\": ..., \"amount\": ..., \"unit\": ...} for each IV infusion label you can read "
+    "(e.g. {\"name\": \"Levophed (norepinephrine)\", \"amount\": 0.15, \"unit\": \"mcg/kg/min\"}). Omit drips you cannot read. "
+    "If nothing is readable, return {\"values\": {}, \"drips\": []}."
+)
+
+
+def claude_read_photo(image_b64, mime):
+    """Vision call: read monitor / drip values from a photo. Returns raw reply text."""
+    messages = [{
+        "role": "user",
+        "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": mime, "data": image_b64}},
+            {"type": "text", "text": "Read this photo. Return the JSON object described in the system prompt."},
+        ],
+    }]
+    reply = None
+    try:
+        reply = _anthropic_post(messages, use_surrogate=True, system=PHOTO_SYSTEM, max_tokens=1024)
+    except ImportError:
+        pass
+    except urllib.error.HTTPError as e:
+        if e.code not in (401, 403):
+            raise
+    except Exception:
+        pass
+    if not reply and os.environ.get("ANTHROPIC_API_KEY"):
+        reply = _anthropic_post(messages, use_surrogate=False, system=PHOTO_SYSTEM, max_tokens=1024)
+    if not reply:
+        raise RuntimeError("assistant_not_connected")
+    return reply
 
 
 def assistant_available():
@@ -494,6 +531,65 @@ async def chat(request: Request, authorization: str = Header(None)):
     if not reply or not reply.strip():
         return JSONResponse(ASSISTANT_NOT_CONNECTED)
     return {"ok": True, "reply": reply}
+
+
+PHOTO_VALUE_KEYS = (
+    "artSbp", "artDbp", "cuffSbp", "cuffDbp", "map", "hr", "spo2", "cvp",
+    "peep", "tv", "fio2", "pao2", "paco2", "ph", "na", "k", "lactate",
+    "glucose", "uo", "lvef", "sf",
+)
+
+
+@app.post("/api/photo-read")
+async def photo_read(request: Request, authorization: str = Header(None)):
+    user = require_active_seat(require_auth(authorization))
+    data = await request.json()
+    image = data.get("image") or ""
+    if not isinstance(image, str) or not image.startswith("data:image/"):
+        return JSONResponse({"ok": False, "error": "Send a photo as a data URL image."})
+    try:
+        mime, b64 = image[5:].split(";", 1)
+        b64 = b64.split(",", 1)[1]
+    except Exception:
+        return JSONResponse({"ok": False, "error": "That photo could not be read."})
+    if mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+        return JSONResponse({"ok": False, "error": "Photo must be JPEG, PNG, WebP, or GIF."})
+    if len(b64) > 8_000_000:
+        return JSONResponse({"ok": False, "error": "Photo is too large. Take a closer crop instead."})
+    try:
+        reply = claude_read_photo(b64, mime)
+    except Exception:
+        return JSONResponse(ASSISTANT_NOT_CONNECTED)
+    try:
+        start = reply.index("{")
+        end = reply.rindex("}") + 1
+        parsed = json.loads(reply[start:end])
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Novi could not read that photo. Try a closer, straighter shot."})
+    if not isinstance(parsed, dict):
+        return JSONResponse({"ok": False, "error": "Novi could not read that photo. Try a closer, straighter shot."})
+    values = parsed.get("values")
+    if not isinstance(values, dict):
+        values = parsed  # flat form: top-level keys are the values
+    clean_values = {}
+    for key in PHOTO_VALUE_KEYS:
+        v = values.get(key)
+        if isinstance(v, (int, float)) and v == v:
+            clean_values[key] = v
+    drips = parsed.get("drips") or []
+    if not isinstance(drips, list):
+        drips = []
+    clean_drips = []
+    for d in drips:
+        if not isinstance(d, dict) or not d.get("name"):
+            continue
+        amt = d.get("amount")
+        clean_drips.append({
+            "name": str(d["name"])[:80],
+            "amount": amt if isinstance(amt, (int, float)) else None,
+            "unit": (str(d.get("unit") or "")[:20] or None),
+        })
+    return {"ok": True, "values": clean_values, "drips": clean_drips}
 
 
 @app.post("/api/admin/issue-code")

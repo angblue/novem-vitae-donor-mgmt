@@ -71,6 +71,61 @@
   .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0}
   .topbar .who-line{font-size:14px;color:var(--muted)}
   footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);text-align:center}
+  /* ---- Donor Dashboard (Slice 1) ---- */
+  .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 16px}
+  .dash-grid label{margin-top:8px}
+  .dash-grid input,.dash-grid select{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--steely);border-radius:8px;background:#fff;color:var(--ink)}
+  .dash-grid select{font-family:inherit}
+  .dash-grid textarea{grid-column:1/-1}
+  .computed{background:var(--mist);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:14px}
+  .computed b{color:var(--navy)}
+  .computed .formula{color:var(--muted);font-size:12.5px;margin-top:6px}
+  .computed-row{display:flex;flex-wrap:wrap;gap:4px 22px}
+  .computed-row span{white-space:nowrap}
+  .patient-monitor{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  @media (max-width:640px){.patient-monitor{grid-template-columns:1fr}}
+  .patient-svg{background:var(--mist);border:1px solid var(--line);border-radius:10px;padding:8px}
+  .patient-svg svg{width:100%;height:auto;display:block}
+  .monitor{background:#101d2e;border-radius:10px;padding:14px 16px;color:#d7e5ef}
+  .monitor .mon-title{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#8fa8bd;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+  .monitor .mon-title .tag{color:#9fc39a}
+  .mon-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .mon-cell .mon-label{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#8fa8bd}
+  .mon-cell .mon-value{font-size:24px;font-weight:700;color:#bfe3b0;line-height:1.15}
+  .mon-cell .mon-value.dim{color:#5a6b7d;font-size:18px}
+  .mon-note{font-size:12px;color:#8fa8bd;margin:10px 0 0}
+  .organ-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+  .organ{border:1px solid var(--line);border-radius:12px;padding:14px 12px;text-align:center;background:#fff}
+  .organ .organ-icon{font-size:40px;line-height:1.1}
+  .organ .organ-icon svg{width:44px;height:44px}
+  .organ .organ-name{font-weight:700;color:var(--navy);margin-top:6px}
+  .organ .organ-status{font-size:13px;font-weight:700;margin-top:2px}
+  .organ.ok{border-color:#9db894;background:#f2f6f0}
+  .organ.ok .organ-status{color:#3d6b34}
+  .organ.bad{border-color:#d89a8a;background:#fbf0ed}
+  .organ.bad .organ-status{color:var(--red)}
+  .organ.nodata,.organ.noguide{border-color:var(--line);background:var(--mist)}
+  .organ.nodata .organ-status,.organ.noguide .organ-status{color:var(--muted)}
+  .organ .organ-lines{font-size:12.5px;text-align:left;margin:10px 0 0;padding:0;list-style:none;color:var(--ink)}
+  .organ .organ-lines li{margin:5px 0}
+  .organ .organ-lines .cite{color:var(--muted);font-size:11.5px}
+  .organ .organ-hint{font-size:12.5px;text-align:left;background:#fdf6ee;border:1px solid #e8cfae;border-radius:8px;padding:8px 10px;margin:10px 0 0;color:#5c4a2a}
+  .whatif-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .whatif{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+  .whatif h4{margin:0 0 8px;color:var(--navy);font-size:15px}
+  .whatif ul{margin:0;padding-left:18px;font-size:14px}
+  .whatif li{margin:6px 0}
+  .whatif .cite{color:var(--muted);font-size:12px}
+  .svv-box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;background:#fff}
+  .svv-box.bad{border-color:#d89a8a;background:#fbf0ed}
+  .svv-box.ok{border-color:#9db894;background:#f2f6f0}
+  .svv-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 16px;margin:8px 0}
+  .svv-checks label{display:flex;gap:8px;align-items:flex-start;font-weight:500;font-size:14px;color:var(--ink);margin:0}
+  .svv-checks input{margin-top:3px;flex:0 0 auto}
+  .framework{background:#eef3ee;border:1px solid #c3d2c3;border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 12px}
+  .framework b{color:var(--navy)}
+  .peds-note{background:#fdf6ee;border:1px solid #e8cfae;border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 12px;color:#5c4a2a}
+  .dash-note{font-size:13px;color:var(--muted)}
   .hidden{display:none !important}
 </style>
 </head>
@@ -123,6 +178,209 @@
       </span>
     </div>
 
+    <!-- Donor Dashboard (Slice 1) -->
+    <div id="dashboard">
+      <h2>Donor Dashboard</h2>
+      <p class="muted">Structured donor data. Everything here is recommendation language only — this tool never writes orders. Values are the ones you enter; nothing is monitored live.</p>
+
+      <div class="card">
+        <h3>Donor profile</h3>
+        <div class="dash-grid">
+          <div><label for="d-age">Age (years)</label><input type="number" id="d-age" min="0" max="120" step="1" inputmode="numeric" placeholder="e.g. 54"></div>
+          <div><label for="d-sex">Sex</label><select id="d-sex"><option value="">— select —</option><option value="M">Male</option><option value="F">Female</option></select></div>
+          <div><label for="d-height">Height (cm)</label><input type="number" id="d-height" min="30" max="250" step="0.1" inputmode="decimal" placeholder="e.g. 178"></div>
+          <div><label for="d-weight">Weight (kg)</label><input type="number" id="d-weight" min="1" max="300" step="0.1" inputmode="decimal" placeholder="e.g. 80"></div>
+        </div>
+        <div class="computed">
+          <div class="computed-row">
+            <span>IBW (Devine): <b id="d-ibw">—</b></span>
+            <span>PBW: <b id="d-pbw">—</b></span>
+            <span>BMI: <b id="d-bmi">—</b></span>
+            <span>BSA (Mosteller): <b id="d-bsa">—</b></span>
+            <span>Lung-protective TV range: <b id="d-tvrange">—</b></span>
+          </div>
+          <div class="formula">IBW (Devine): men 50 + 2.3 × (height″ − 60); women 45.5 + 2.3 × (height″ − 60). PBW = IBW, used for vent settings. BMI = kg ÷ (m)². BSA (Mosteller) = √(cm × kg ÷ 3600). TV range = 6–8 mL/kg × PBW.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Patient &amp; monitor</h3>
+        <div class="patient-monitor">
+          <div class="patient-svg" role="img" aria-label="Schematic drawing of a donor lying in a hospital bed">
+            <svg viewBox="0 0 360 190" xmlns="http://www.w3.org/2000/svg">
+              <!-- IV pole and bag -->
+              <line x1="326" y1="26" x2="326" y2="112" stroke="#5B7A99" stroke-width="4"/>
+              <line x1="326" y1="26" x2="306" y2="26" stroke="#5B7A99" stroke-width="4"/>
+              <rect x="296" y="26" width="18" height="30" rx="5" fill="#fff" stroke="#5B7A99" stroke-width="2"/>
+              <line x1="305" y1="56" x2="305" y2="112" stroke="#5B7A99" stroke-width="2" stroke-dasharray="3 3"/>
+              <!-- bed -->
+              <rect x="24" y="30" width="9" height="102" rx="3" fill="#5B7A99"/>
+              <rect x="330" y="30" width="9" height="102" rx="3" fill="#5B7A99"/>
+              <rect x="24" y="128" width="320" height="12" rx="5" fill="#16233D"/>
+              <rect x="48" y="140" width="9" height="18" fill="#5B7A99"/>
+              <rect x="302" y="140" width="9" height="18" fill="#5B7A99"/>
+              <rect x="33" y="112" width="300" height="16" rx="7" fill="#fff" stroke="#d7dee5" stroke-width="2"/>
+              <!-- pillow -->
+              <rect x="46" y="92" width="58" height="20" rx="9" fill="#fff" stroke="#d7dee5" stroke-width="2"/>
+              <!-- head -->
+              <circle cx="75" cy="80" r="15" fill="#f3d3bd" stroke="#16233D" stroke-width="2"/>
+              <path d="M60 79 Q62 64 75 64 Q88 64 90 79 Q84 71 75 71 Q66 71 60 79Z" fill="#16233D"/>
+              <!-- blanket over body -->
+              <path d="M104 112 L104 98 Q104 84 120 82 L152 78 Q205 74 262 80 Q312 86 322 100 L322 112 Z" fill="#7A8B7A"/>
+              <path d="M130 88 Q190 82 260 88" stroke="#6a7a6a" stroke-width="2" fill="none"/>
+              <path d="M128 100 Q190 94 268 100" stroke="#6a7a6a" stroke-width="2" fill="none"/>
+              <!-- arm resting on blanket -->
+              <path d="M118 96 Q152 104 186 100" stroke="#f3d3bd" stroke-width="6" stroke-linecap="round" fill="none"/>
+              <circle cx="189" cy="100" r="4" fill="#f3d3bd"/>
+            </svg>
+          </div>
+          <div class="monitor">
+            <div class="mon-title"><span>Monitor — entered values</span><span class="tag">Not live</span></div>
+            <div class="mon-grid">
+              <div class="mon-cell"><div class="mon-label">Heart rate</div><div class="mon-value dim" id="d-mon-hr">—</div></div>
+              <div class="mon-cell"><div class="mon-label">MAP</div><div class="mon-value dim" id="d-mon-map">—</div></div>
+              <div class="mon-cell"><div class="mon-label">SpO₂</div><div class="mon-value dim" id="d-mon-spo2">—</div></div>
+              <div class="mon-cell"><div class="mon-label">CVP</div><div class="mon-value dim" id="d-mon-cvp">—</div></div>
+              <div class="mon-cell"><div class="mon-label">PEEP</div><div class="mon-value dim" id="d-mon-peep">—</div></div>
+              <div class="mon-cell"><div class="mon-label">Tidal volume</div><div class="mon-value dim" id="d-mon-tv">—</div></div>
+              <div class="mon-cell"><div class="mon-label">FiO₂</div><div class="mon-value dim" id="d-mon-fio2">—</div></div>
+              <div class="mon-cell"><div class="mon-label">P:F ratio</div><div class="mon-value dim" id="d-mon-pf">—</div></div>
+            </div>
+            <p class="mon-note">Shows values you entered below — not live monitoring. A dash means nothing entered.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Vitals, labs &amp; vent</h3>
+        <div class="dash-grid">
+          <div><label for="d-map">MAP (mmHg)</label><input type="number" id="d-map" step="1" inputmode="numeric" placeholder="e.g. 58"></div>
+          <div><label for="d-cvp">CVP (mmHg)</label><input type="number" id="d-cvp" step="0.5" inputmode="decimal" placeholder="e.g. 3"></div>
+          <div><label for="d-hr">Heart rate (bpm)</label><input type="number" id="d-hr" step="1" inputmode="numeric" placeholder="e.g. 112"></div>
+          <div><label for="d-spo2">SpO₂ (%)</label><input type="number" id="d-spo2" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 97"></div>
+          <div><label for="d-uo">Urine output (mL/hr)</label><input type="number" id="d-uo" min="0" step="1" inputmode="numeric" placeholder="e.g. 24"></div>
+          <div><label for="d-lvef">LVEF (%) — echo</label><input type="number" id="d-lvef" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 55"></div>
+          <div><label for="d-sf">Shortening fraction (%) — echo</label><input type="number" id="d-sf" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 32"></div>
+          <div><label for="d-pao2">PaO₂ (mmHg)</label><input type="number" id="d-pao2" step="1" inputmode="numeric" placeholder="e.g. 120"></div>
+          <div><label for="d-fio2">FiO₂ (% or fraction)</label><input type="number" id="d-fio2" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 40 or 0.40"></div>
+          <div><label for="d-peep">PEEP (cm H₂O)</label><input type="number" id="d-peep" step="1" inputmode="numeric" placeholder="e.g. 8"></div>
+          <div><label for="d-tv">Tidal volume (mL)</label><input type="number" id="d-tv" step="10" inputmode="numeric" placeholder="e.g. 500"></div>
+          <div><label for="d-ph">pH</label><input type="number" id="d-ph" step="0.01" inputmode="decimal" placeholder="e.g. 7.38"></div>
+          <div><label for="d-paco2">PaCO₂ (mmHg)</label><input type="number" id="d-paco2" step="1" inputmode="numeric" placeholder="e.g. 40"></div>
+          <div><label for="d-na">Sodium (mEq/L)</label><input type="number" id="d-na" step="1" inputmode="numeric" placeholder="e.g. 150"></div>
+          <div><label for="d-k">Potassium (mEq/L)</label><input type="number" id="d-k" step="0.1" inputmode="decimal" placeholder="e.g. 4.1"></div>
+          <div><label for="d-lactate">Lactate (mmol/L)</label><input type="number" id="d-lactate" step="0.1" inputmode="decimal" placeholder="e.g. 2.8"></div>
+          <div><label for="d-glucose">Glucose (mg/dL)</label><input type="number" id="d-glucose" step="1" inputmode="numeric" placeholder="e.g. 140"></div>
+        </div>
+        <div class="computed">
+          <div class="computed-row">
+            <span>Urine output: <b id="d-uo-kg">—</b></span>
+            <span>P:F ratio: <b id="d-pf-auto">—</b></span>
+            <span>Tidal volume: <b id="d-tv-kg">—</b></span>
+          </div>
+          <div class="formula">Urine output mL/kg/h = mL/h ÷ weight kg. P:F = PaO₂ ÷ FiO₂ (as a fraction). Tidal volume mL/kg PBW = mL ÷ PBW.</div>
+        </div>
+        <div class="svv-box" id="d-svv-box">
+          <b>SVV validity — FloTrac (Guide §5, A22)</b>
+          <p class="dash-note">SVV / PPV are valid only when <b>all</b> of these hold. Donor ventilation is usually lung-protective (TV 6–8 mL/kg), which is below the ≥8 mL/kg that makes SVV valid — in most donors the SVV number is unreliable. §5 also requires normal chest-wall and lung compliance and no right-ventricular failure.</p>
+          <div class="svv-checks">
+            <label><input type="checkbox" id="d-svv-vent"> Controlled (passive) mechanical ventilation</label>
+            <label><input type="checkbox" id="d-svv-tv"> Tidal volume ≥8 mL/kg PBW <span id="d-svv-tv-note" class="dash-note"></span></label>
+            <label><input type="checkbox" id="d-svv-rhythm"> Sinus rhythm — no AFib / no arrhythmia</label>
+            <label><input type="checkbox" id="d-svv-spont"> No spontaneous breathing effort</label>
+            <label><input type="checkbox" id="d-svv-chest"> Closed chest</label>
+          </div>
+          <div><label for="d-svv">SVV (%)</label><input type="number" id="d-svv" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 18" style="width:120px;padding:10px 12px;font-size:16px;border:1px solid var(--steely);border-radius:8px"></div>
+          <p class="dash-note" id="d-svv-result" style="margin-top:10px">Enter an SVV value to check it.</p>
+        </div>
+        <div><label for="d-rx">Current pressors / fluids (free text)</label><textarea id="d-rx" rows="2" placeholder="e.g. norepinephrine 0.15 mcg/kg/min; LR 500 mL challenge given"></textarea></div>
+      </div>
+
+      <div class="card">
+        <h3>Organ balance board</h3>
+        <div class="peds-note hidden" id="d-peds-note"><b>Pediatric donor.</b> The adult DMG targets below do not apply to children. Blood pressure is age-based (PALS), the CVP working range is 6–10 mmHg, and urine output is 0.5–3 mL/kg/h. Ask Novi and the AOC / medical director for the local pediatric targets. (Guide §12)</div>
+        <div class="organ-board">
+          <div class="organ nodata" id="d-organ-heart">
+            <div class="organ-icon">❤️</div>
+            <div class="organ-name">Heart</div>
+            <div class="organ-status">No data</div>
+            <ul class="organ-lines"></ul>
+          </div>
+          <div class="organ nodata" id="d-organ-lungs">
+            <div class="organ-icon">🫁</div>
+            <div class="organ-name">Lungs</div>
+            <div class="organ-status">No data</div>
+            <ul class="organ-lines"></ul>
+          </div>
+          <div class="organ nodata" id="d-organ-kidneys">
+            <div class="organ-icon"><svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kidney"><path d="M28 5c-9 0-16 8-16 17s7 17 16 17c3 0 5-1 7-2-3-1-5-4-5-7 0-2 1-4 3-5 3-1 5-4 5-8 0-6-4-12-10-12z" fill="#C65A2E"/></svg></div>
+            <div class="organ-name">Kidneys</div>
+            <div class="organ-status">No data</div>
+            <ul class="organ-lines"></ul>
+          </div>
+          <div class="organ nodata" id="d-organ-liver">
+            <div class="organ-icon"><svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liver"><path d="M5 26c0-9 9-16 20-16h13c1 0 2 1 2 2 0 11-9 20-21 20H8c-2 0-3-2-3-6z" fill="#8a4b3a"/></svg></div>
+            <div class="organ-name">Liver</div>
+            <div class="organ-status">No data</div>
+            <ul class="organ-lines"></ul>
+          </div>
+          <div class="organ nodata" id="d-organ-electrolytes">
+            <div class="organ-icon">🧪</div>
+            <div class="organ-name">Electrolytes</div>
+            <div class="organ-status">No data</div>
+            <ul class="organ-lines"></ul>
+          </div>
+        </div>
+        <p class="dash-note" style="margin-top:12px">Targets are from the Donor Management Guide only, each shown with its citation. Anything the guide does not cover shows “not in guide — ask Novi”.</p>
+      </div>
+
+      <div class="card">
+        <h3>What-if — possible effects per the guide</h3>
+        <div class="framework" id="d-framework">Enter MAP and CVP to classify the problem: preload, afterload, or contractility. (Guide §2)</div>
+        <div class="whatif-grid">
+          <div class="whatif">
+            <h4>Start / increase a pressor</h4>
+            <ul>
+              <li>Raises MAP. Vasopressin also lowers hyperosmolality and reduces the need for other pressors. <span class="cite">(§10, A10)</span></li>
+              <li>Vasopressin does double duty when DI is present: pressor + antidiuretic in one drug. <span class="cite">(§4, §10)</span></li>
+              <li>On more than one pressor, or above low-dose thresholds, DMG goal 9 is not met. <span class="cite">(A3)</span></li>
+              <li>Never start a pressor for an empty tank — it does not fix perfusion. <span class="cite">(§2)</span></li>
+              <li>Avoid epinephrine and phenylephrine as sole pressors; dopamine is avoided at any dose per the Canadian orders. <span class="cite">(A6, A10)</span></li>
+              <li>Vasopressin raises blood pressure — caution if the donor is hypertensive. <span class="cite">(Angela, Nov 30; §10)</span></li>
+              <li>Effect on the lungs: <b>not covered in guide</b>.</li>
+            </ul>
+          </div>
+          <div class="whatif">
+            <h4>Give a fluid bolus</h4>
+            <ul>
+              <li>If preload is the problem, MAP rises above 65 and urine output above 0.5 mL/kg/h. <span class="cite">(§3)</span></li>
+              <li>CVP rises. A high CVP can mean volume overload, right-ventricular failure, or high PEEP — not just “full.” <span class="cite">(§5)</span></li>
+              <li>Final CVP below 10 is where the benefit sits; do not chase a high CVP. <span class="cite">(A10)</span></li>
+              <li>Balanced-salt crystalloids preferred. ½NS, ¼NS, and plain water IV are never given. <span class="cite">(Angela, Nov 30; §3)</span></li>
+              <li>Lungs: lung care includes diuresis to normovolemia — volume overload works against the lungs. <span class="cite">(§11, §5)</span></li>
+              <li>Modern sources give no fixed bolus volume; Powner's table (1,000 / 500 / 250 mL by CVP) is 2004-era only. <span class="cite">(§3)</span></li>
+              <li>Recheck MAP, CVP, urine output, and lactate 30–60 min after the challenge. <span class="cite">(§3)</span></li>
+            </ul>
+          </div>
+          <div class="whatif">
+            <h4>Increase PEEP</h4>
+            <ul>
+              <li>Target is PEEP ≥8 cm H₂O, as part of lung-protective ventilation. <span class="cite">(A6)</span></li>
+              <li>Higher PEEP supports oxygenation; prone positioning is the move for severe hypoxemia. <span class="cite">(A6, A10)</span></li>
+              <li>A high CVP can reflect high PEEP rather than volume. <span class="cite">(§5)</span></li>
+              <li>High PEEP makes SVV / PPV unreliable for fluid decisions. <span class="cite">(§5)</span></li>
+              <li>Effect on the heart and kidneys: <b>not covered in guide</b>.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="dash-note" style="margin-top:12px">Possible effects per the guide — not predictions. Where the guide does not state an effect, it says so.</p>
+      </div>
+
+      <button class="btn-primary btn-block" id="send-to-novi-btn">Send to Novi</button>
+      <p class="dash-note">Compiles the profile and vitals above into case text and sends it through the normal chat, so Novi reasons over it with the 20 rules and the guide.</p>
+      <div class="disclaimer"><b>Recommendation language only.</b> This dashboard never writes orders. Discuss every suggested step with the AOC or medical director before acting.</div>
+    </div>
+
     <h2>Try a worked example</h2>
     <p class="muted">These are the five teaching cases from the design doc. Tap one to load it, edit if you like, then send.</p>
     <div class="sample-cases" id="sample-cases"></div>
@@ -168,6 +426,8 @@ function showChat(email, seatEnd) {
   $('chat-view').classList.remove('hidden');
   const end = seatEnd ? new Date(seatEnd).toLocaleDateString() : '';
   $('who-line').textContent = email + (end ? ' · seat through ' + end : '');
+  loadDash();
+  updateDashboard();
 }
 
 function setMode(m) {
@@ -350,6 +610,405 @@ async function loadSampleCases() {
     });
   } catch (e) { /* sample cases are a convenience, not a blocker */ }
 }
+
+/* ---- Donor Dashboard (Slice 1) ----
+   Pure front-end. Every threshold comes from the Donor Management Guide;
+   nothing here is a dose, an order, or a number invented by the page.
+   PBW = IBW (Devine) for vent settings. */
+const DASH_FIELDS = ['d-age','d-sex','d-height','d-weight','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-rx'];
+const DASH_CHECKS = ['d-svv-vent','d-svv-tv','d-svv-rhythm','d-svv-spont','d-svv-chest'];
+const DASH_KEY = 'dm_dashboard_v1';
+const SVV_CHECKS = [
+  {id:'d-svv-vent', label:'controlled (passive) mechanical ventilation'},
+  {id:'d-svv-tv', label:'tidal volume ≥8 mL/kg PBW'},
+  {id:'d-svv-rhythm', label:'sinus rhythm — no AFib / no arrhythmia'},
+  {id:'d-svv-spont', label:'no spontaneous breathing effort'},
+  {id:'d-svv-chest', label:'closed chest'}
+];
+let lastEval = {heart:null, lungs:null, kidneys:null, liver:null, electrolytes:null};
+
+function dnum(id) { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : null; }
+function dval(id) { const v = $(id).value.trim(); return v === '' ? null : v; }
+function dfmt(v, digits) { return (v === null || v === undefined || !Number.isFinite(v)) ? '—' : v.toFixed(digits); }
+
+function profile() {
+  const age = dnum('d-age'), sex = dval('d-sex'), h = dnum('d-height'), w = dnum('d-weight');
+  let ibw = null;
+  if (h !== null && h > 0 && (sex === 'M' || sex === 'F')) {
+    ibw = (sex === 'M' ? 50 : 45.5) + 2.3 * (h / 2.54 - 60); // Devine
+  }
+  const bmi = (w !== null && h !== null && h > 0) ? w / Math.pow(h / 100, 2) : null;
+  const bsa = (w !== null && h !== null && h > 0) ? Math.sqrt(h * w / 3600) : null; // Mosteller
+  return {age, sex, h, w, ibw, pbw: ibw, bmi, bsa,
+    tvLo: ibw !== null ? 6 * ibw : null, tvHi: ibw !== null ? 8 * ibw : null};
+}
+
+function readVitals() {
+  const fio2raw = dnum('d-fio2');
+  const fio2 = fio2raw === null ? null : (fio2raw > 1 ? fio2raw / 100 : fio2raw);
+  return {
+    map: dnum('d-map'), cvp: dnum('d-cvp'), svv: dnum('d-svv'), hr: dnum('d-hr'),
+    spo2: dnum('d-spo2'), uo: dnum('d-uo'), lvef: dnum('d-lvef'), sf: dnum('d-sf'), pao2: dnum('d-pao2'),
+    fio2raw, fio2, peep: dnum('d-peep'), tv: dnum('d-tv'), ph: dnum('d-ph'),
+    paco2: dnum('d-paco2'), na: dnum('d-na'), k: dnum('d-k'),
+    lactate: dnum('d-lactate'), glucose: dnum('d-glucose'), rx: dval('d-rx')
+  };
+}
+
+function svvFailed() { return SVV_CHECKS.filter(c => !$(c.id).checked); }
+
+/* ---- organ evaluations: guide targets only ---- */
+function evalHeart(v) {
+  const lines = [], hints = []; let entered = 0, bad = false;
+  if (v.map !== null) {
+    entered++;
+    if (v.map >= 60 && v.map <= 110) lines.push('MAP ' + dfmt(v.map, 0) + ' mmHg — in DMG range 60–110 <span class="cite">(A3)</span>');
+    else {
+      bad = true;
+      lines.push('MAP ' + dfmt(v.map, 0) + ' mmHg — outside DMG range 60–110 <span class="cite">(A3)</span>');
+      hints.push(v.map < 60
+        ? 'MAP below 60: classify first (§2) — preload → fluids; afterload → vasopressor; contractility → inotrope. Never start a pressor on an empty tank.'
+        : 'Hypertension after brain death is usually self-limiting — do not treat as a rule. Treat only if sustained after declaration, short-acting agent only, keep MAP above 65–70. (§6)');
+    }
+  }
+  if (v.cvp !== null) {
+    entered++;
+    if (v.cvp >= 4 && v.cvp <= 12) {
+      lines.push('CVP ' + dfmt(v.cvp, 0) + ' mmHg — in DMG range 4–12 <span class="cite">(A3)</span>' + (v.cvp >= 10 ? ' — sweet spot is below 10 <span class="cite">(A10)</span>' : ''));
+    } else {
+      bad = true;
+      lines.push('CVP ' + dfmt(v.cvp, 0) + ' mmHg — outside DMG range 4–12 <span class="cite">(A3)</span>');
+      hints.push(v.cvp < 4
+        ? 'Low CVP can mean hypovolemia or vasodilation. Fluid challenge, then reassess MAP, CVP, UO, lactate in 30–60 min. (§3, §5)'
+        : 'A high CVP can mean volume overload, right-ventricular failure, or high PEEP — not just “full.” Read with trend, PEEP, UO. Do not chase CVP 12–15. (§5)');
+    }
+  }
+  // Cardiac function (DMG #3): LVEF ≥50% OR shortening fraction ≥30% — either one met satisfies it (A3).
+  let cardEntered = 0, cardOk = false;
+  if (v.lvef !== null) {
+    cardEntered++;
+    if (v.lvef >= 50) { cardOk = true; lines.push('LVEF ' + dfmt(v.lvef, 0) + '% — ≥50% <span class="cite">(A3)</span>'); }
+    else if (v.lvef < 45) {
+      lines.push('LVEF ' + dfmt(v.lvef, 0) + '% — below 45%: hormonal-resuscitation trigger <span class="cite">(A4, A21)</span>');
+      hints.push('A single low EF does not rule out the heart. Optimize volume, consider hormonal resuscitation, repeat echo at 12–24 h. (§7, §8)');
+    } else {
+      lines.push('LVEF ' + dfmt(v.lvef, 0) + '% — DMG-not-met (below 50%), HRT-trigger-not-met (45–49%) <span class="cite">(C8)</span>');
+      hints.push('A single low EF does not rule out the heart. Optimize volume and repeat echo at 12–24 h. (§7, §8)');
+    }
+  }
+  if (v.sf !== null) {
+    cardEntered++;
+    if (v.sf >= 30) { cardOk = true; lines.push('Shortening fraction ' + dfmt(v.sf, 0) + '% — ≥30% <span class="cite">(A3)</span>'); }
+    else {
+      lines.push('Shortening fraction ' + dfmt(v.sf, 0) + '% — below 30% <span class="cite">(A3)</span>');
+      if (!hints.length) hints.push('A single low EF does not rule out the heart. Optimize volume and repeat echo at 12–24 h. (§7, §8)');
+    }
+  }
+  if (cardEntered) {
+    entered++;
+    if (!cardOk) bad = true;
+  }
+  if (!entered) return {cls:'nodata', status:'No data', lines:['<span class="cite">Enter MAP, CVP, LVEF, or shortening fraction.</span>'], hints:[]};
+  return bad ? {cls:'bad', status:'Out of range', lines, hints} : {cls:'ok', status:'In range', lines, hints:[]};
+}
+
+function evalLungs(v, p, pf, tvKg) {
+  const lines = [], hints = []; let entered = 0, bad = false;
+  if (pf !== null) {
+    entered++;
+    if (pf >= 300) lines.push('P:F ' + dfmt(pf, 0) + ' — ≥300 <span class="cite">(A3)</span>');
+    else { bad = true; lines.push('P:F ' + dfmt(pf, 0) + ' — below 300 <span class="cite">(A3)</span>');
+      hints.push('Lung-protective ventilation plus PEEP ≥8; prone positioning for severe hypoxemia. (A6, A10)'); }
+  }
+  if (v.tv !== null) {
+    if (tvKg !== null) {
+      entered++;
+      if (tvKg >= 6 && tvKg <= 8) lines.push('TV ' + dfmt(tvKg, 1) + ' mL/kg PBW — in range 6–8 <span class="cite">(A6)</span>');
+      else { bad = true; lines.push('TV ' + dfmt(tvKg, 1) + ' mL/kg PBW — outside 6–8 <span class="cite">(A6)</span>');
+        hints.push('Current target is 6–8 mL/kg PBW lung-protective; 10 mL/kg is a superseded 2004 value. (A6, C14)'); }
+    } else lines.push('TV ' + dfmt(v.tv, 0) + ' mL — enter height, sex, and weight for mL/kg PBW.');
+  }
+  if (v.peep !== null) {
+    entered++;
+    if (v.peep >= 8) lines.push('PEEP ' + dfmt(v.peep, 0) + ' cm H₂O — ≥8 <span class="cite">(A6)</span>');
+    else { bad = true; lines.push('PEEP ' + dfmt(v.peep, 0) + ' cm H₂O — below 8 <span class="cite">(A6)</span>');
+      hints.push('PEEP ≥8 cm H₂O. (A6)'); }
+  }
+  if (v.ph !== null) {
+    entered++;
+    if (v.ph >= 7.35 && v.ph <= 7.45) lines.push('pH ' + dfmt(v.ph, 2) + ' — in range 7.35–7.45 <span class="cite">(A6)</span>');
+    else { bad = true; lines.push('pH ' + dfmt(v.ph, 2) + ' — outside 7.35–7.45 <span class="cite">(A6)</span>');
+      hints.push('Repeat the ABG 30 minutes after any ventilator change. (A8)'); }
+  }
+  if (v.paco2 !== null) {
+    entered++;
+    if (v.paco2 >= 35 && v.paco2 <= 45) lines.push('PaCO₂ ' + dfmt(v.paco2, 0) + ' mmHg — in range 35–45 <span class="cite">(A6)</span>');
+    else { bad = true; lines.push('PaCO₂ ' + dfmt(v.paco2, 0) + ' mmHg — outside 35–45 <span class="cite">(A6)</span>');
+      hints.push('Repeat the ABG 30 minutes after any ventilator change. (A8)'); }
+  }
+  if (v.pao2 !== null) {
+    entered++;
+    if (v.pao2 >= 80) lines.push('PaO₂ ' + dfmt(v.pao2, 0) + ' mmHg — ≥80 <span class="cite">(A6)</span>');
+    else { bad = true; lines.push('PaO₂ ' + dfmt(v.pao2, 0) + ' mmHg — below 80 <span class="cite">(A6)</span>');
+      hints.push('Lung-protective ventilation plus PEEP ≥8; prone positioning for severe hypoxemia. (A6, A10)'); }
+  }
+  if (v.spo2 !== null) {
+    entered++;
+    if (v.spo2 >= 95) lines.push('SpO₂ ' + dfmt(v.spo2, 0) + '% — ≥95% <span class="cite">(A6)</span>');
+    else { bad = true; lines.push('SpO₂ ' + dfmt(v.spo2, 0) + '% — below 95% <span class="cite">(A6)</span>');
+      hints.push('Lung-protective ventilation plus PEEP ≥8; prone positioning for severe hypoxemia. (A6, A10)'); }
+  }
+  if (!entered) return {cls:'nodata', status:'No data', lines:['<span class="cite">Enter PaO₂, FiO₂, PEEP, TV, pH, PaCO₂, or SpO₂.</span>'], hints:[]};
+  return bad ? {cls:'bad', status:'Out of range', lines, hints} : {cls:'ok', status:'In range', lines, hints:[]};
+}
+
+function evalKidneys(v, p, uoKg) {
+  const lines = [], hints = []; let entered = 0, bad = false;
+  if (uoKg !== null) {
+    entered++;
+    if (uoKg >= 0.5 && !(uoKg > 4 && v.na !== null && v.na >= 145)) lines.push('UO ' + dfmt(uoKg, 2) + ' mL/kg/h — ≥0.5 <span class="cite">(A3)</span>');
+    else {
+      bad = true;
+      if (uoKg > 4 && v.na !== null && v.na >= 145) {
+        lines.push('UO ' + dfmt(uoKg, 2) + ' mL/kg/h with Na ' + dfmt(v.na, 0) + ' — suggests diabetes insipidus <span class="cite">(§10)</span>');
+        hints.push('UO above 4 mL/kg/h with rising Na ≥145 suggests DI — vasopressin first-line (treats DI and hypotension together). Check the full DI definition. (§10)');
+      } else {
+        lines.push('UO ' + dfmt(uoKg, 2) + ' mL/kg/h — below 0.5 <span class="cite">(A3)</span>');
+        hints.push('Low UO: check preload first — fluid challenge, reassess MAP, CVP, UO, lactate in 30–60 min. If MAP rises above 65 and UO above 0.5 mL/kg/h, preload was the problem. (§3)');
+      }
+    }
+  } else if (v.uo !== null) lines.push('UO ' + dfmt(v.uo, 0) + ' mL/h — enter weight for mL/kg/h.');
+  if (!entered) return {cls:'nodata', status:'No data', lines:['<span class="cite">Enter urine output and weight.</span>'], hints:[]};
+  return bad ? {cls:'bad', status:'Out of range', lines, hints} : {cls:'ok', status:'In range', lines, hints:[]};
+}
+
+function evalLiver() {
+  return {cls:'noguide', status:'Not in guide', lines:['The guide states no liver target. AST/ALT and bilirubin are checked every 12 h <span class="cite">(§5)</span>, but no targets are given.'], hints:[], note:'not in guide — ask Novi'};
+}
+
+function evalElectrolytes(v) {
+  const lines = [], hints = []; let entered = 0, bad = false;
+  if (v.na !== null) {
+    entered++;
+    if (v.na <= 155 && v.na >= 133) lines.push('Na ' + dfmt(v.na, 0) + ' mEq/L — ≤155 <span class="cite">(A3)</span>');
+    else if (v.na > 155) {
+      bad = true;
+      lines.push('Na ' + dfmt(v.na, 0) + ' mEq/L — above 155 <span class="cite">(A3)</span>');
+      hints.push('Free water via NG/OG tube — never ½NS, ¼NS, or plain water IV. GOLM flush 300 cc q4h when Na >155. Correct ≤0.5 mEq/L/hr, max 10–12/24 h. (§9; Angela, Nov 30)');
+    } else {
+      bad = true;
+      lines.push('Na ' + dfmt(v.na, 0) + ' mEq/L — below 133 <span class="cite">(§9)</span>');
+      hints.push('Na below 133: if below 128, 3% NaCl 40 cc/hr × 3 h (central line preferred); consult the medical director if still below 133. (§9, A8)');
+    }
+  }
+  if (v.k !== null) {
+    entered++;
+    if (v.k >= 3.5 && v.k <= 5.0) lines.push('K ' + dfmt(v.k, 1) + ' mEq/L — in normal range 3.5–5.0 <span class="cite">(A8)</span>');
+    else if (v.k >= 5.8) {
+      bad = true;
+      lines.push('K ' + dfmt(v.k, 1) + ' mEq/L — at/above the 5.8 treatment threshold <span class="cite">(§9)</span>');
+      hints.push('K ≥5.8: D50 50 cc + 15 U regular insulin + NaHCO₃ 44–50 mEq IV; recheck K every 1 h; consult the medical director if still above 5.8. (§9, A8)');
+    } else if (v.k > 5.0) {
+      bad = true;
+      lines.push('K ' + dfmt(v.k, 1) + ' mEq/L — above 5.0 (abnormal) <span class="cite">(§9)</span>');
+      hints.push('K above 5.0 is abnormal; the treatment threshold is ≥5.8. Recheck and watch the trend. (§9, A8)');
+    } else {
+      bad = true;
+      lines.push('K ' + dfmt(v.k, 1) + ' mEq/L — below normal range 3.5–5.0 <span class="cite">(A8)</span>');
+      hints.push('K ≤3.4: KCl IV by severity tier (NEDS); recheck K 2 h after the final dose. (§9, A14)');
+    }
+  }
+  if (!entered) return {cls:'nodata', status:'No data', lines:['<span class="cite">Enter sodium or potassium.</span>'], hints:[]};
+  return bad ? {cls:'bad', status:'Out of range', lines, hints} : {cls:'ok', status:'In range', lines, hints:[]};
+}
+
+function renderOrgan(id, result) {
+  const el = $(id);
+  el.className = 'organ ' + result.cls;
+  el.querySelector('.organ-status').textContent = result.status;
+  el.querySelector('.organ-lines').innerHTML = result.lines.map(l => '<li>' + l + '</li>').join('');
+  let hint = el.querySelector('.organ-hint');
+  if (result.hints && result.hints.length) {
+    if (!hint) { hint = document.createElement('div'); hint.className = 'organ-hint'; el.appendChild(hint); }
+    hint.innerHTML = '<b>How to balance:</b><br>' + result.hints.map(esc).join('<br>');
+  } else if (hint) hint.remove();
+}
+
+function frameworkRead(v, p) {
+  if (p.age !== null && p.age < 18) return '<b>Pediatric donor.</b> Adult DMG targets do not apply. Hypotension by PALS: SBP below 70 + (2 × age) for ages 1–10; MAP 5th percentile 40 + (1.5 × age). Ask the AOC / medical director for the local pediatric targets. (§12)';
+  const parts = [];
+  if (v.map !== null && v.map < 60) {
+    const svvValid = svvFailed().length === 0;
+    if ((v.cvp !== null && v.cvp < 4) || (svvValid && v.svv !== null && v.svv > 13)) parts.push('<b>Looks like preload — the tank may be empty.</b> Fluids first; never start a pressor on an empty tank. (§2, §3)');
+    else if (v.cvp !== null && v.cvp >= 4 && v.cvp <= 12) {
+      if (v.lvef !== null && v.lvef < 50) parts.push('<b>Preload looks adequate and the squeeze looks weak</b> — consider contractility: inotrope, and hormonal resuscitation if LVEF &lt;45%. (§2, §7)');
+      else parts.push('<b>Preload looks adequate</b> — consider afterload: a vasopressor. If the squeeze is also weak, an inotrope. (§2)');
+    } else parts.push('<b>MAP below 60.</b> Enter CVP (and SVV validity) to classify preload vs afterload vs contractility. (§2)');
+  } else if (v.map !== null && v.map <= 110) {
+    parts.push(v.map < 65
+      ? '<b>MAP ' + dfmt(v.map, 0) + ' meets the DMG range 60–110 but treat toward ≥65.</b> (C2)'
+      : '<b>MAP is in the DMG range 60–110.</b> No hemodynamic move is indicated by MAP alone. (§1)');
+  } else if (v.map !== null && v.map > 110) {
+    parts.push('<b>MAP above 110.</b> Hypertension after brain death is usually self-limiting; see §6 before treating.');
+  } else {
+    parts.push('Enter MAP and CVP to classify the problem: preload, afterload, or contractility. (§2)');
+  }
+  if (v.lvef !== null && v.lvef < 45) parts.push('LVEF below 45% — hormonal-resuscitation trigger; escalate to the AOC / medical director. (§7)');
+  return parts.join(' ');
+}
+
+function updateDashboard() {
+  const p = profile(), v = readVitals();
+  const isPeds = p.age !== null && p.age < 18;
+
+  $('d-ibw').textContent = p.ibw !== null ? dfmt(p.ibw, 1) + ' kg' : '—';
+  $('d-pbw').textContent = p.pbw !== null ? dfmt(p.pbw, 1) + ' kg' : '—';
+  $('d-bmi').textContent = p.bmi !== null ? dfmt(p.bmi, 1) : '—';
+  $('d-bsa').textContent = p.bsa !== null ? dfmt(p.bsa, 2) + ' m²' : '—';
+  $('d-tvrange').textContent = (p.tvLo !== null) ? Math.round(p.tvLo) + '–' + Math.round(p.tvHi) + ' mL' : '—';
+
+  const uoKg = (v.uo !== null && p.w !== null && p.w > 0) ? v.uo / p.w : null;
+  const pf = (v.pao2 !== null && v.fio2 !== null && v.fio2 > 0) ? v.pao2 / v.fio2 : null;
+  const tvKg = (v.tv !== null && p.pbw !== null && p.pbw > 0) ? v.tv / p.pbw : null;
+  $('d-uo-kg').textContent = uoKg !== null ? dfmt(uoKg, 2) + ' mL/kg/h' : '—';
+  $('d-pf-auto').textContent = pf !== null ? dfmt(pf, 0) : '—';
+  $('d-tv-kg').textContent = tvKg !== null ? dfmt(tvKg, 1) + ' mL/kg PBW' : '—';
+  $('d-svv-tv-note').textContent = tvKg !== null ? '(entered TV is ' + dfmt(tvKg, 1) + ' mL/kg PBW)' : '';
+
+  // monitor — entered values only
+  const mon = (id, val, unit) => { const el = $(id); el.textContent = val === null ? '—' : val + (unit || ''); el.classList.toggle('dim', val === null); };
+  mon('d-mon-hr', v.hr !== null ? dfmt(v.hr, 0) : null, ' bpm');
+  mon('d-mon-map', v.map !== null ? dfmt(v.map, 0) : null, ' mmHg');
+  mon('d-mon-spo2', v.spo2 !== null ? dfmt(v.spo2, 0) : null, '%');
+  mon('d-mon-cvp', v.cvp !== null ? dfmt(v.cvp, 0) : null, ' mmHg');
+  mon('d-mon-peep', v.peep !== null ? dfmt(v.peep, 0) : null, ' cmH₂O');
+  mon('d-mon-tv', v.tv !== null ? dfmt(v.tv, 0) : null, ' mL');
+  mon('d-mon-fio2', v.fio2 !== null ? Math.round(v.fio2 * 100) : null, '%');
+  mon('d-mon-pf', pf !== null ? dfmt(pf, 0) : null, '');
+
+  // SVV validity
+  const svvBox = $('d-svv-box'), svvRes = $('d-svv-result'), failed = svvFailed();
+  if (v.svv === null) {
+    svvBox.className = 'svv-box';
+    svvRes.textContent = 'Enter an SVV value to check it.';
+  } else if (failed.length) {
+    svvBox.className = 'svv-box bad';
+    svvRes.innerHTML = '<b>SVV not valid — do not use for fluids.</b> Failed: ' + failed.map(f => esc(f.label)).join('; ') + '. (A22)';
+  } else {
+    svvBox.className = 'svv-box ok';
+    let t = 'SVV ' + dfmt(v.svv, 0) + '% — validity conditions met. Above 13% predicts fluid responsiveness. (A22)';
+    if (v.svv >= 9 && v.svv <= 13) t += ' Gray zone 9–13%: cannot reliably classify — use another test. (A22)';
+    svvRes.textContent = t;
+  }
+
+  // organ board
+  $('d-peds-note').classList.toggle('hidden', !isPeds);
+  if (isPeds) {
+    const na = {cls:'nodata', status:'Pediatric — see note', lines:['<span class="cite">Adult targets do not apply (§12).</span>'], hints:[]};
+    lastEval = {heart:na, lungs:na, kidneys:na, liver:evalLiver(), electrolytes:na};
+  } else {
+    lastEval = {
+      heart: evalHeart(v),
+      lungs: evalLungs(v, p, pf, tvKg),
+      kidneys: evalKidneys(v, p, uoKg),
+      liver: evalLiver(),
+      electrolytes: evalElectrolytes(v)
+    };
+  }
+  renderOrgan('d-organ-heart', lastEval.heart);
+  renderOrgan('d-organ-lungs', lastEval.lungs);
+  renderOrgan('d-organ-kidneys', lastEval.kidneys);
+  renderOrgan('d-organ-liver', lastEval.liver);
+  renderOrgan('d-organ-electrolytes', lastEval.electrolytes);
+
+  $('d-framework').innerHTML = frameworkRead(v, p);
+  saveDash();
+}
+
+function buildCaseText() {
+  const p = profile(), v = readVitals();
+  const lines = ['Donor Dashboard — structured case'];
+  const donorBits = [];
+  if (p.age !== null) donorBits.push(p.age + '-year-old');
+  if (p.sex === 'M') donorBits.push('man'); else if (p.sex === 'F') donorBits.push('woman');
+  if (p.h !== null) donorBits.push(dfmt(p.h, 0) + ' cm');
+  if (p.w !== null) donorBits.push(dfmt(p.w, 0) + ' kg');
+  lines.push('Donor: ' + (donorBits.length ? donorBits.join(', ') : '—') + '.');
+  const der = [];
+  if (p.ibw !== null) der.push('IBW (Devine) ' + dfmt(p.ibw, 1) + ' kg');
+  if (p.pbw !== null) der.push('PBW ' + dfmt(p.pbw, 1) + ' kg');
+  if (p.bmi !== null) der.push('BMI ' + dfmt(p.bmi, 1));
+  if (p.bsa !== null) der.push('BSA (Mosteller) ' + dfmt(p.bsa, 2) + ' m²');
+  if (p.tvLo !== null) der.push('lung-protective TV range ' + Math.round(p.tvLo) + '–' + Math.round(p.tvHi) + ' mL (6–8 mL/kg PBW)');
+  if (der.length) lines.push('Derived: ' + der.join('; ') + '.');
+  const uoKg = (v.uo !== null && p.w !== null && p.w > 0) ? v.uo / p.w : null;
+  const pf = (v.pao2 !== null && v.fio2 !== null && v.fio2 > 0) ? v.pao2 / v.fio2 : null;
+  const tvKg = (v.tv !== null && p.pbw !== null && p.pbw > 0) ? v.tv / p.pbw : null;
+  const vit = [];
+  if (v.map !== null) vit.push('MAP ' + dfmt(v.map, 0) + ' mmHg');
+  if (v.cvp !== null) vit.push('CVP ' + dfmt(v.cvp, 0) + ' mmHg');
+  if (v.hr !== null) vit.push('HR ' + dfmt(v.hr, 0) + ' bpm');
+  if (v.spo2 !== null) vit.push('SpO2 ' + dfmt(v.spo2, 0) + '%');
+  if (v.uo !== null) vit.push('Urine output ' + dfmt(v.uo, 0) + ' mL/h' + (uoKg !== null ? ' (' + dfmt(uoKg, 2) + ' mL/kg/h)' : ''));
+  if (v.lvef !== null) vit.push('LVEF ' + dfmt(v.lvef, 0) + '%');
+  if (v.sf !== null) vit.push('Shortening fraction ' + dfmt(v.sf, 0) + '%');
+  if (v.pao2 !== null) vit.push('PaO2 ' + dfmt(v.pao2, 0) + ' mmHg');
+  if (v.fio2 !== null) vit.push('FiO2 ' + Math.round(v.fio2 * 100) + '%');
+  if (pf !== null) vit.push('P:F ' + dfmt(pf, 0));
+  if (v.peep !== null) vit.push('PEEP ' + dfmt(v.peep, 0) + ' cm H2O');
+  if (v.tv !== null) vit.push('Tidal volume ' + dfmt(v.tv, 0) + ' mL' + (tvKg !== null ? ' (' + dfmt(tvKg, 1) + ' mL/kg PBW)' : ''));
+  if (v.ph !== null) vit.push('pH ' + dfmt(v.ph, 2));
+  if (v.paco2 !== null) vit.push('PaCO2 ' + dfmt(v.paco2, 0) + ' mmHg');
+  if (v.na !== null) vit.push('Na ' + dfmt(v.na, 0) + ' mEq/L');
+  if (v.k !== null) vit.push('K ' + dfmt(v.k, 1) + ' mEq/L');
+  if (v.lactate !== null) vit.push('Lactate ' + dfmt(v.lactate, 1) + ' mmol/L');
+  if (v.glucose !== null) vit.push('Glucose ' + dfmt(v.glucose, 0) + ' mg/dL');
+  if (v.svv !== null) vit.push('SVV ' + dfmt(v.svv, 0) + '%' + (svvFailed().length ? ' — NOT VALID (' + svvFailed().map(f => f.label).join('; ') + ') — do not use for fluids' : ' — validity conditions met'));
+  if (v.rx) vit.push('Current pressors/fluids: ' + v.rx);
+  if (vit.length) { lines.push('Vitals/labs entered:'); vit.forEach(x => lines.push('- ' + x)); }
+  const board = ['Heart — ' + lastEval.heart.status, 'Lungs — ' + lastEval.lungs.status, 'Kidneys — ' + lastEval.kidneys.status, 'Liver — ' + (lastEval.liver.note || lastEval.liver.status), 'Electrolytes — ' + lastEval.electrolytes.status];
+  lines.push('Organ board: ' + board.join('; ') + '.');
+  lines.push('Please score the 9 DMG goals and give the best next step.');
+  return lines.join('\n');
+}
+
+function saveDash() {
+  try {
+    const data = {};
+    DASH_FIELDS.forEach(id => { data[id] = $(id).value; });
+    DASH_CHECKS.forEach(id => { data[id] = $(id).checked; });
+    localStorage.setItem(DASH_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+function loadDash() {
+  try {
+    const raw = localStorage.getItem(DASH_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    DASH_FIELDS.forEach(id => { if (data[id] !== undefined) $(id).value = data[id]; });
+    DASH_CHECKS.forEach(id => { if (data[id] !== undefined) $(id).checked = !!data[id]; });
+  } catch (e) {}
+}
+function resetDash() {
+  try { localStorage.removeItem(DASH_KEY); } catch (e) {}
+  DASH_FIELDS.forEach(id => { $(id).value = ''; });
+  DASH_CHECKS.forEach(id => { $(id).checked = false; });
+  updateDashboard();
+}
+
+DASH_FIELDS.forEach(id => {
+  $(id).addEventListener('input', updateDashboard);
+  $(id).addEventListener('change', updateDashboard);
+});
+DASH_CHECKS.forEach(id => $(id).addEventListener('change', updateDashboard));
+$('send-to-novi-btn').addEventListener('click', () => {
+  $('chat-input').value = buildCaseText();
+  try { $('chat-input').scrollIntoView({behavior: 'smooth', block: 'center'}); } catch (e) {}
+  sendChat();
+});
+$('signout-btn').addEventListener('click', resetDash);
+$('new-case-btn').addEventListener('click', resetDash);
+updateDashboard();
 
 /* ---- restore session ---- */
 (async () => {

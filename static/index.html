@@ -212,25 +212,30 @@
   body.bedside .muted,body.bedside .dash-note{color:#8fa8bd}
   body.bedside .readings-table th,body.bedside .readings-table td{border-color:#2c3d52}
   body.bedside .photo-modal .photo-card,body.bedside .handoff-card{background:#16222f;color:#d7e5ef;border-color:#2c3d52}
+  body.bedside .handoff-body{background:#0d1520}
+  body.bedside .handoff-section{background:#16222f;border-color:#2c3d52;color:#d7e5ef}
+  body.bedside .handoff-section h4{color:#d7e5ef}
+  body.bedside .handoff-footer{border-color:#2c3d52;color:#8fa8bd}
+  body.bedside .handoff-footer a{color:#9db8cc}
   body.bedside .photo-row{background:#0d1520;border-color:#2c3d52}
   .interv-list{list-style:none;margin:10px 0 0;padding:0}
   .interv-list li{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:6px;font-size:14px}
   .interv-list li b{color:var(--navy)}
   .handoff-modal{position:fixed;inset:0;background:rgba(16,29,46,.6);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
-  .handoff-card{background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:20px}
-  .handoff-card h3{margin-top:0}
-  .handoff-card h4{margin:16px 0 6px;color:var(--navy);font-size:15px}
-  .handoff-card ul{margin:6px 0;padding-left:20px;font-size:14px}
-  .handoff-card p{font-size:14px;margin:6px 0}
+  .handoff-card{background:var(--mist);border-radius:14px;max-width:640px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(16,29,46,.35)}
+  .handoff-header{background:var(--navy);color:#fff;padding:18px 20px 16px}
+  .handoff-header .handoff-eyebrow{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#9db8cc;margin-bottom:4px}
+  .handoff-header h3{margin:0;color:#fff;font-size:19px}
+  .handoff-header .handoff-when{margin:6px 0 0;font-size:13px;color:#c7d6e3}
+  .handoff-header .handoff-rule{height:3px;background:var(--orange);border:none;border-radius:2px;margin:12px 0 0;width:56px}
+  .handoff-body{padding:16px 20px 20px}
+  .handoff-section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+  .handoff-section h4{margin:0 0 6px;color:var(--navy);font-size:15px}
+  .handoff-section ul{margin:6px 0;padding-left:20px;font-size:14px}
+  .handoff-section p{font-size:14px;margin:6px 0}
+  .handoff-footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);text-align:center;font-size:13px;color:var(--muted)}
+  .handoff-footer a{color:var(--navy);font-weight:600}
   .handoff-color-dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
-  @media print{
-    body *{visibility:hidden !important}
-    #handoff-print,#handoff-print *{visibility:visible !important}
-    #handoff-print{position:absolute;inset:0;padding:24px;background:#fff;color:#000}
-    .handoff-modal{position:static;background:none;padding:0;display:block}
-    .handoff-card{max-height:none;box-shadow:none;border:none}
-    .handoff-no-print{display:none !important}
-  }
 </style>
 </head>
 <body>
@@ -658,16 +663,26 @@
         </div>
       </div>
       <div class="handoff-modal hidden" id="d-handoff-modal">
-        <div class="handoff-card" id="handoff-print">
-          <h3>Shift handoff — donor <span id="d-handoff-optn">—</span> <span class="handoff-color-dot" id="d-handoff-dot"></span></h3>
-          <div id="d-handoff-body"></div>
-          <div class="handoff-no-print" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-            <button type="button" class="btn-primary" id="d-handoff-print">Print</button>
-            <button type="button" class="btn-secondary" id="d-handoff-copy">Copy text</button>
-            <button type="button" class="btn-secondary" id="d-handoff-share">Hand over to oncoming coordinator</button>
-            <button type="button" class="btn-ghost" id="d-handoff-close">Close</button>
+        <div class="handoff-card">
+          <div class="handoff-header">
+            <div class="handoff-eyebrow">Novem Vitae · Shift handoff</div>
+            <h3>Donor <span id="d-handoff-optn">—</span> <span class="handoff-color-dot" id="d-handoff-dot"></span></h3>
+            <div class="handoff-when" id="d-handoff-when"></div>
+            <hr class="handoff-rule">
           </div>
-          <div class="handoff-no-print" id="d-handoff-code-wrap" style="margin-top:12px"></div>
+          <div class="handoff-body">
+            <div id="d-handoff-body"></div>
+            <div class="handoff-footer">Donor Management Assistant: <a href="https://donormgmt.novemvitae.org" target="_blank" rel="noopener">donormgmt.novemvitae.org</a></div>
+            <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+              <button type="button" class="btn-primary" id="d-handoff-share-sheet">Share</button>
+              <button type="button" class="btn-secondary" id="d-handoff-email">Email</button>
+              <button type="button" class="btn-secondary" id="d-handoff-download">Download</button>
+              <button type="button" class="btn-secondary" id="d-handoff-copy">Copy text</button>
+              <button type="button" class="btn-secondary" id="d-handoff-share">Hand over to oncoming coordinator</button>
+              <button type="button" class="btn-ghost" id="d-handoff-close">Close</button>
+            </div>
+            <div id="d-handoff-code-wrap" style="margin-top:12px"></div>
+          </div>
         </div>
       </div>
       <div class="disclaimer"><b>Recommendation language only.</b> This dashboard never writes orders. Discuss every suggested step with the AOC or medical director before acting.</div>
@@ -1899,21 +1914,28 @@ function handoffData() {
     outstanding
   };
 }
+/* Footer link included in the modal, the plain-text report, the email body,
+   and the downloaded file — always the custom domain, never onrender. */
+const HANDOFF_APP_URL = 'https://donormgmt.novemvitae.org';
+function handoffSectionsHtml(h) {
+  const sec = (title, inner) => '<div class="handoff-section"><h4>' + esc(title) + '</h4>' + inner + '</div>';
+  return sec('Organ board',
+      '<ul>' + h.board.map(b => '<li><b>' + esc(b.name) + ':</b> ' + esc(b.status) + '</li>').join('') + '</ul>') +
+    sec('Latest vitals', '<p>' + (h.vitals ? esc(h.vitals) : 'No vitals entered.') + '</p>') +
+    (h.trend ? sec('Trend', '<p>' + esc(h.trend) + '</p>') : '') +
+    sec('Drips', '<p>' + (h.drips.length ? esc(h.drips.join('; ')) : 'None') + '</p>') +
+    sec('What has been done', h.interventions.length
+      ? '<ul>' + h.interventions.map(iv => '<li><b>' + esc(fmtTime(new Date(iv.ts))) + '</b> — ' + esc(iv.text) + '</li>').join('') + '</ul>'
+      : '<p class="dash-note">Nothing logged.</p>') +
+    sec('Outstanding', '<p>' + (h.outstanding.length ? esc(h.outstanding.join('; ')) : 'Nothing outstanding.') + '</p>') +
+    '<p class="dash-note">Recommendation language only — not orders. Confirm everything with the AOC / medical director.</p>';
+}
 function openHandoff() {
   const h = handoffData();
   $('d-handoff-optn').textContent = h.optn ? 'OPTN ' + h.optn : '(no OPTN ID yet)';
   $('d-handoff-dot').style.background = h.colorHex;
-  $('d-handoff-body').innerHTML =
-    '<p class="dash-note">' + esc(h.when) + ' · Donor color: ' + esc(h.colorName) + '</p>' +
-    '<h4>Organ board</h4><ul>' + h.board.map(b => '<li><b>' + esc(b.name) + ':</b> ' + esc(b.status) + '</li>').join('') + '</ul>' +
-    '<h4>Latest vitals</h4><p>' + (h.vitals ? esc(h.vitals) : 'No vitals entered.') + '</p>' +
-    (h.trend ? '<p><b>Trend:</b> ' + esc(h.trend) + '</p>' : '') +
-    '<h4>Drips</h4><p>' + (h.drips.length ? esc(h.drips.join('; ')) : 'None') + '</p>' +
-    '<h4>What has been done</h4>' + (h.interventions.length
-      ? '<ul>' + h.interventions.map(iv => '<li><b>' + esc(fmtTime(new Date(iv.ts))) + '</b> — ' + esc(iv.text) + '</li>').join('') + '</ul>'
-      : '<p class="dash-note">Nothing logged.</p>') +
-    '<h4>Outstanding</h4><p>' + (h.outstanding.length ? esc(h.outstanding.join('; ')) : 'Nothing outstanding.') + '</p>' +
-    '<p class="dash-note">Recommendation language only — not orders. Confirm everything with the AOC / medical director.</p>';
+  $('d-handoff-when').textContent = h.when + ' · Donor color: ' + h.colorName;
+  $('d-handoff-body').innerHTML = handoffSectionsHtml(h);
   $('d-handoff-code-wrap').textContent = '';
   $('d-handoff-modal').classList.remove('hidden');
 }
@@ -1932,17 +1954,98 @@ function handoffText() {
   else lines.push('  (nothing logged)');
   lines.push('Outstanding: ' + (h.outstanding.length ? h.outstanding.join('; ') : 'Nothing outstanding.'));
   lines.push('Recommendation language only — not orders. Confirm everything with the AOC / medical director.');
+  lines.push('');
+  lines.push('Donor Management Assistant: ' + HANDOFF_APP_URL);
   return lines.join('\n');
 }
+async function copyTextFallback(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove(); return !!ok;
+  } catch (e2) { return false; }
+}
 async function copyHandoff() {
-  const text = handoffText();
   const btn = $('d-handoff-copy');
-  const done = () => { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy text'; }, 2000); };
-  try { await navigator.clipboard.writeText(text); done(); return; } catch (e) {}
-  const ta = document.createElement('textarea');
-  ta.value = text; document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); done(); } catch (e2) { btn.textContent = 'Copy failed — select the report text'; }
-  ta.remove();
+  const ok = await copyTextFallback(handoffText());
+  btn.textContent = ok ? 'Copied ✓' : 'Copy failed — select the report text';
+  setTimeout(() => { btn.textContent = 'Copy text'; }, 2000);
+}
+/* Native share sheet on phones (text, email, messages, …); falls back to
+   copying the full report when the device has no share sheet. */
+async function shareHandoffSheet() {
+  const h = handoffData();
+  const text = handoffText();
+  const btn = $('d-handoff-share-sheet');
+  if (navigator.share) {
+    try {
+      await navigator.share({title: 'Shift handoff — Donor OPTN ' + (h.optn || 'no OPTN ID yet'), text: text});
+      return;
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const ok = await copyTextFallback(text);
+  btn.textContent = ok ? 'Copied ✓' : 'Share unavailable';
+  setTimeout(() => { btn.textContent = 'Share'; }, 2000);
+}
+function handoffMailto() {
+  const h = handoffData();
+  const subject = 'Shift handoff — Donor OPTN ' + (h.optn || '(no OPTN ID yet)');
+  return 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(handoffText());
+}
+function emailHandoff() {
+  try { window.location.href = handoffMailto(); } catch (e) {}
+}
+/* Standalone, self-contained HTML file of the report — the attachable version. */
+function handoffHtml() {
+  const h = handoffData();
+  const title = 'Shift handoff — Donor OPTN ' + (h.optn || '—');
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+    '<title>' + esc(title) + '</title>\n<style>\n' +
+    'body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#F4F6F7;color:#1c2b3a;line-height:1.5}\n' +
+    '.doc{max-width:640px;margin:0 auto}\n' +
+    '.header{background:#16233D;color:#fff;padding:20px 22px 18px}\n' +
+    '.eyebrow{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#9db8cc;margin-bottom:4px}\n' +
+    '.header h1{margin:0;font-size:20px;color:#fff}\n' +
+    '.when{margin:8px 0 0;font-size:13px;color:#c7d6e3}\n' +
+    '.rule{height:3px;background:#C65A2E;border:none;border-radius:2px;margin:14px 0 0;width:56px}\n' +
+    '.body{padding:16px 20px 22px}\n' +
+    '.handoff-section{background:#fff;border:1px solid #dfe5ea;border-radius:10px;padding:12px 14px;margin-bottom:10px}\n' +
+    '.handoff-section h4{margin:0 0 6px;color:#16233D;font-size:15px}\n' +
+    '.handoff-section ul{margin:6px 0;padding-left:20px;font-size:14px}\n' +
+    '.handoff-section p{font-size:14px;margin:6px 0}\n' +
+    '.dash-note{font-size:13px;color:#5b6b7a}\n' +
+    '.footer{margin-top:14px;padding-top:12px;border-top:1px solid #dfe5ea;text-align:center;font-size:13px;color:#5b6b7a}\n' +
+    '.footer a{color:#16233D;font-weight:600}\n' +
+    '.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}\n' +
+    '</style>\n</head>\n<body>\n<div class="doc">\n' +
+    '<div class="header"><div class="eyebrow">Novem Vitae · Shift handoff</div>\n' +
+    '<h1>Donor ' + esc(h.optn ? 'OPTN ' + h.optn : '(no OPTN ID yet)') + ' <span class="dot" style="background:' + h.colorHex + '"></span></h1>\n' +
+    '<p class="when">' + esc(h.when) + ' · Donor color: ' + esc(h.colorName) + '</p>\n' +
+    '<hr class="rule">\n</div>\n' +
+    '<div class="body">\n' + handoffSectionsHtml(h) + '\n' +
+    '<div class="footer">Donor Management Assistant: <a href="' + HANDOFF_APP_URL + '">donormgmt.novemvitae.org</a></div>\n' +
+    '</div>\n</div>\n</body>\n</html>';
+}
+function downloadHandoff() {
+  const h = handoffData();
+  const btn = $('d-handoff-download');
+  try {
+    const date = new Date().toISOString().slice(0, 10);
+    const fname = 'handoff-OPTN-' + (h.optn || 'unknown') + '-' + date + '.html';
+    const blob = new Blob([handoffHtml()], {type: 'text/html'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    btn.textContent = 'Downloaded ✓';
+  } catch (e) {
+    btn.textContent = 'Download failed — try Copy text';
+  }
+  setTimeout(() => { btn.textContent = 'Download'; }, 2000);
 }
 function donorRecordForHandoff(d) {
   captureFormInto(d);
@@ -2077,7 +2180,9 @@ $('d-interv-note').addEventListener('keydown', (e) => { if (e.key === 'Enter') {
 $('d-handoff-btn').addEventListener('click', openHandoff);
 $('d-handoff-close').addEventListener('click', () => $('d-handoff-modal').classList.add('hidden'));
 $('d-handoff-modal').addEventListener('click', (e) => { if (e.target === $('d-handoff-modal')) $('d-handoff-modal').classList.add('hidden'); });
-$('d-handoff-print').addEventListener('click', () => window.print());
+$('d-handoff-share-sheet').addEventListener('click', shareHandoffSheet);
+$('d-handoff-email').addEventListener('click', emailHandoff);
+$('d-handoff-download').addEventListener('click', downloadHandoff);
 $('d-handoff-copy').addEventListener('click', copyHandoff);
 $('d-handoff-share').addEventListener('click', shareHandoff);
 

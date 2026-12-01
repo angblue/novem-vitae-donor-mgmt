@@ -15,6 +15,7 @@
     --muted:#5a6b7d;
     --line:#d7dee5;
     --red:#a33a2a;
+    --donor-color:#3E7A4E;
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--mist);color:var(--ink);line-height:1.5}
@@ -142,7 +143,7 @@
   .dash-note{font-size:13px;color:var(--muted)}
   .hidden{display:none !important}
   /* Mockup port — answer first, boxed groups, quiet board */
-  .answer-card{border:2px solid var(--navy);background:#fff}
+  .answer-card{border:2px solid var(--donor-color);background:#fff}
   .answer-card .framework{font-size:17px;line-height:1.5}
   .vital-group{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;margin:0 0 14px}
   .vital-group h4{margin:0 0 10px;color:var(--navy);font-size:15px}
@@ -169,6 +170,67 @@
   .photo-row input[type=text]{flex:1;min-width:0}
   .photo-row.less-certain{border-color:#e8cfae;background:#fdf6ee}
   .photo-tag{font-size:12px;font-weight:700;color:#8a6d1b;white-space:nowrap}
+  /* ---- Slice 2: multi-donor, colors, trends, bedside ---- */
+  .donor-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0}
+  .donor-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;font-size:14px;font-weight:600;border-radius:999px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;font-family:inherit}
+  .donor-chip .dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
+  .donor-chip.on{border-color:var(--c,#999);box-shadow:inset 0 0 0 1px var(--c,#999)}
+  .donor-strip{height:8px;border-radius:8px;background:var(--donor-color);margin:14px 0 0}
+  .steps{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+  .step{flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:14px;color:var(--muted)}
+  .step b{display:block;color:var(--navy);font-size:14px}
+  .step.done{border-color:#9db894;background:#f2f6f0;color:#3d6b34}
+  .step.done b{color:#3d6b34}
+  .fio2-chips,.drip-chips,.interv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .fio2-chips button,.drip-chips button,.interv-chips button{padding:6px 12px;font-size:13px;border:1px solid var(--steely);border-radius:999px;background:#fff;color:var(--navy);cursor:pointer;font-family:inherit;font-weight:600}
+  .fio2-chips button:hover,.drip-chips button:hover,.interv-chips button:hover{border-color:var(--navy)}
+  .status-strip{border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;color:var(--navy);background:#fff;margin:0 0 12px}
+  .status-strip .bad-count{color:var(--red)}
+  .ask-novi-btn{margin-top:10px;padding:8px 12px;font-size:14px}
+  .readings-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+  .readings-table th,.readings-table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+  .readings-table th{color:var(--navy);font-size:13px}
+  .recheck-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--navy);background:#fff}
+  .recheck-chip.due{border-color:#d89a8a;background:#fbf0ed;color:var(--red)}
+  .ecg{width:100%;height:34px;display:block;margin-top:10px}
+  .ecg-base{fill:none;stroke:#2c4a34;stroke-width:2;opacity:.55}
+  .ecg-sweep{fill:none;stroke:#7fd08a;stroke-width:2;stroke-dasharray:120 480;animation:ecgmove 2.4s linear infinite}
+  @keyframes ecgmove{to{stroke-dashoffset:-600}}
+  @media (prefers-reduced-motion:reduce){.ecg-sweep{animation:none;stroke-dasharray:none}}
+  body.bedside{background:#0d1520;color:#d7e5ef}
+  body.bedside .card,body.bedside .step,body.bedside .status-strip,body.bedside .vital-group,body.bedside .whatif,body.bedside .svv-box{background:#16222f;border-color:#2c3d52;color:#d7e5ef}
+  body.bedside h2,body.bedside h3,body.bedside h4,body.bedside label,body.bedside .step b,body.bedside .readings-table th{color:#d7e5ef}
+  body.bedside input,body.bedside select,body.bedside textarea{background:#0d1520;color:#d7e5ef;border-color:#2c3d52}
+  body.bedside .computed{background:#16222f;border-color:#2c3d52;color:#d7e5ef}
+  body.bedside .framework{background:#1d2f22;border-color:#2c4a34;color:#d7e5ef}
+  body.bedside .organ{background:#16222f;border-color:#2c3d52}
+  body.bedside .organ .organ-name{color:#d7e5ef}
+  body.bedside .donor-chip,body.bedside .pmh-chip,body.bedside .fio2-chips button,body.bedside .drip-chips button,body.bedside .interv-chips button{background:#16222f;color:#d7e5ef;border-color:#2c3d52}
+  body.bedside .pmh-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  body.bedside .pressor-list li,body.bedside .interv-list li{background:#16222f;border-color:#2c3d52;color:#d7e5ef}
+  body.bedside .recheck-chip{background:#16222f;color:#d7e5ef;border-color:#2c3d52}
+  body.bedside .muted,body.bedside .dash-note{color:#8fa8bd}
+  body.bedside .readings-table th,body.bedside .readings-table td{border-color:#2c3d52}
+  body.bedside .photo-modal .photo-card,body.bedside .handoff-card{background:#16222f;color:#d7e5ef;border-color:#2c3d52}
+  body.bedside .photo-row{background:#0d1520;border-color:#2c3d52}
+  .interv-list{list-style:none;margin:10px 0 0;padding:0}
+  .interv-list li{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:6px;font-size:14px}
+  .interv-list li b{color:var(--navy)}
+  .handoff-modal{position:fixed;inset:0;background:rgba(16,29,46,.6);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+  .handoff-card{background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+  .handoff-card h3{margin-top:0}
+  .handoff-card h4{margin:16px 0 6px;color:var(--navy);font-size:15px}
+  .handoff-card ul{margin:6px 0;padding-left:20px;font-size:14px}
+  .handoff-card p{font-size:14px;margin:6px 0}
+  .handoff-color-dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+  @media print{
+    body *{visibility:hidden !important}
+    #handoff-print,#handoff-print *{visibility:visible !important}
+    #handoff-print{position:absolute;inset:0;padding:24px;background:#fff;color:#000}
+    .handoff-modal{position:static;background:none;padding:0;display:block}
+    .handoff-card{max-height:none;box-shadow:none;border:none}
+    .handoff-no-print{display:none !important}
+  }
 </style>
 </head>
 <body>
@@ -219,22 +281,46 @@
       <span class="who-line" id="who-line"></span>
       <span>
         <button class="btn-secondary" id="new-case-btn">New case</button>
+        <button class="btn-secondary" id="bedside-btn" aria-pressed="false">🌙 Bedside mode</button>
         <button class="btn-ghost" id="signout-btn">Sign out</button>
       </span>
     </div>
 
     <!-- Donor Dashboard (Slice 1) -->
     <div id="dashboard">
-      <h2>Donor Dashboard</h2>
+      <h2 id="d-donor-title">Donor Dashboard</h2>
       <p class="muted">Structured donor data. Everything here is recommendation language only — this tool never writes orders. Values are the ones you enter; nothing is monitored live.</p>
+
+      <div class="donor-bar" id="donor-bar">
+        <div id="donor-chips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+        <button type="button" class="btn-secondary" id="donor-new-btn">+ New donor</button>
+        <button type="button" class="btn-ghost" id="donor-receive-btn">Receive handover</button>
+        <span class="dash-note" id="donor-msg"></span>
+      </div>
+      <div id="donor-receive-wrap" class="hidden" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input type="text" id="donor-receive-code" placeholder="6-letter handover code" autocomplete="off" style="max-width:220px">
+        <button type="button" class="btn-primary" id="donor-receive-go">Import donor</button>
+        <span class="dash-note" id="donor-receive-msg"></span>
+      </div>
+      <div class="donor-strip" id="donor-strip" title="Donor color — each donor has its own color"></div>
+      <div class="steps" id="guide-steps">
+        <div class="step" id="step-1"><b><span class="step-mark">1</span> · Donor</b>OPTN ID + age, sex, height, weight</div>
+        <div class="step" id="step-2"><b><span class="step-mark">2</span> · Vitals</b>MAP + CVP</div>
+        <div class="step" id="step-3"><b><span class="step-mark">3</span> · Review board</b>Check the organ board</div>
+      </div>
 
       <div class="card answer-card">
         <div class="framework" id="d-framework">Enter MAP and CVP to classify the problem: preload, afterload, or contractility. (Guide §2)</div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="recheck-chip hidden" id="d-recheck-chip">Recheck MAP in —</span>
+          <label class="dash-note" style="margin:0">Recheck every <select id="d-recheck-mins" style="padding:4px 6px;font-size:13px"><option value="30">30 min</option><option value="60">60 min</option></select></label>
+        </div>
       </div>
 
       <div class="card">
         <h3>Donor profile</h3>
         <div class="dash-grid">
+          <div><label for="d-optn">OPTN ID</label><input type="text" id="d-optn" inputmode="text" placeholder="e.g. 123456" autocomplete="off" style="text-transform:uppercase"></div>
           <div><label for="d-age">Age (years)</label><input type="number" id="d-age" min="0" max="120" step="1" inputmode="numeric" placeholder="e.g. 54"></div>
           <div><label for="d-sex">Sex</label><select id="d-sex"><option value="">— select —</option><option value="M">Male</option><option value="F">Female</option></select></div>
           <div><label for="d-height">Height (cm)</label><input type="number" id="d-height" min="30" max="250" step="0.1" inputmode="decimal" placeholder="e.g. 178"></div>
@@ -316,6 +402,8 @@
               <div class="mon-cell"><div class="mon-label">P:F ratio</div><div class="mon-value dim" id="d-mon-pf">—</div></div>
             </div>
             <p class="mon-note">Shows values you entered below — not live monitoring. A dash means nothing entered.</p>
+            <svg class="ecg" viewBox="0 0 600 34" preserveAspectRatio="none" aria-hidden="true"><path class="ecg-base" pathLength="600" d="M0 17 H110 L122 17 L132 5 L146 29 L156 11 L166 17 H290 L302 17 L312 5 L326 29 L336 11 L346 17 H470 L482 17 L492 5 L506 29 L516 11 L526 17 H600"/><path class="ecg-sweep" pathLength="600" d="M0 17 H110 L122 17 L132 5 L146 29 L156 11 L166 17 H290 L302 17 L312 5 L326 29 L336 11 L346 17 H470 L482 17 L492 5 L506 29 L516 11 L526 17 H600"/></svg>
+            <p class="mon-note">Trace is decorative — not a live rhythm.</p>
           </div>
         </div>
       </div>
@@ -341,7 +429,7 @@
         <div class="dash-grid">
           <div><label for="d-spo2">SpO₂ (%)</label><input type="number" id="d-spo2" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 97"></div>
           <div><label for="d-pao2">PaO₂ (mmHg)</label><input type="number" id="d-pao2" step="1" inputmode="numeric" placeholder="e.g. 120"></div>
-          <div><label for="d-fio2">FiO₂ (% or fraction)</label><input type="number" id="d-fio2" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 40 or 0.40"></div>
+          <div><label for="d-fio2">FiO₂ (% or fraction)</label><input type="number" id="d-fio2" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 40 or 0.40"><div class="fio2-chips" id="d-fio2-chips"><button type="button" data-fio2="21">21</button><button type="button" data-fio2="40">40</button><button type="button" data-fio2="60">60</button><button type="button" data-fio2="100">100</button></div></div>
           <div><label for="d-peep">PEEP (cm H₂O)</label><input type="number" id="d-peep" step="1" inputmode="numeric" placeholder="e.g. 8"></div>
           <div><label for="d-tv">Tidal volume (mL)</label><input type="number" id="d-tv" step="10" inputmode="numeric" placeholder="e.g. 500"></div>
           <div><label for="d-paco2">PaCO₂ (mmHg)</label><input type="number" id="d-paco2" step="1" inputmode="numeric" placeholder="e.g. 40"></div>
@@ -413,23 +501,42 @@
             <input type="text" id="d-pressor-unit-other" class="hidden" placeholder="Other unit, e.g. mL/hr" autocomplete="off">
             <button type="button" class="btn-secondary" id="d-pressor-add">Add</button>
           </div>
+          <div class="drip-chips" id="d-drip-chips">
+            <button type="button" data-drip="Levophed (norepinephrine)" data-unit="mcg/kg/min">Levophed</button>
+            <button type="button" data-drip="Vasostrict (vasopressin)" data-unit="units/min">Vasostrict</button>
+            <button type="button" data-drip="Adrenalin (epinephrine)" data-unit="mcg/kg/min">Adrenalin</button>
+            <button type="button" data-drip="Dobutrex (dobutamine)" data-unit="mcg/kg/min">Dobutrex</button>
+            <button type="button" data-drip="Primacor (milrinone)" data-unit="mcg/kg/min">Primacor</button>
+            <button type="button" data-drip="Neo-Synephrine (phenylephrine)" data-unit="mcg/kg/min">Neo-Synephrine</button>
+          </div>
+          <p class="dash-note">Tap a drip to fill the name and unit — add the dose yourself, then tap Add.</p>
           <ul class="pressor-list" id="d-pressor-list"></ul>
         </div>
         <div><label for="d-rx">Fluids / other meds (free text)</label><textarea id="d-rx" rows="2" placeholder="e.g. LR 500 mL challenge given; hydrocortisone 50 mg q6h"></textarea></div>
       </div>
 
       <div class="card">
+        <h3>Readings over time</h3>
+        <p class="muted">Save a reading each time you recheck. The sheet keeps the last readings so you can see the trend across the shift.</p>
+        <button type="button" class="btn-primary" id="d-save-reading-btn">Save this reading</button>
+        <span class="dash-note" id="d-save-reading-msg" style="margin-left:8px"></span>
+        <div id="d-what-changed" class="dash-note" style="margin-top:10px;font-weight:600;color:var(--navy)"></div>
+        <div id="d-readings-wrap"></div>
+      </div>
+
+      <div class="card">
         <h3>Organ balance board</h3>
+        <div class="status-strip" id="d-status-strip">Enter vitals to see the board.</div>
         <div class="peds-note hidden" id="d-peds-note"><b>Pediatric donor.</b> The adult DMG targets below do not apply to children. Blood pressure is age-based (PALS), the CVP working range is 6–10 mmHg, and urine output is 0.5–3 mL/kg/h. Ask Novi and the AOC / medical director for the local pediatric targets. (Guide §12)</div>
         <div class="organ-board">
           <div class="organ nodata" id="d-organ-heart">
-            <div class="organ-icon">❤️</div>
+            <div class="organ-icon"><img src="/static/heart.webp" alt="Heart" class="organ-img"></div>
             <div class="organ-name">Heart</div>
             <div class="organ-status">No data</div>
             <ul class="organ-lines"></ul>
           </div>
           <div class="organ nodata" id="d-organ-lungs">
-            <div class="organ-icon">🫁</div>
+            <div class="organ-icon"><img src="/static/lungs.webp" alt="Lungs" class="organ-img"></div>
             <div class="organ-name">Lungs</div>
             <div class="organ-status">No data</div>
             <ul class="organ-lines"></ul>
@@ -499,6 +606,27 @@
         <p class="dash-note" style="margin-top:12px">Possible effects per the guide — not predictions. Where the guide does not state an effect, it says so.</p>
       </div>
 
+      <div class="card">
+        <h3>What has been done — interventions</h3>
+        <p class="muted">Log what you do, as you do it. The handoff report pulls this list straight in.</p>
+        <div class="interv-chips" id="d-interv-chips">
+          <button type="button" data-interv="Fluid bolus given">Fluid bolus given</button>
+          <button type="button" data-interv="Pressor started">Pressor started</button>
+          <button type="button" data-interv="Pressor titrated">Pressor titrated</button>
+          <button type="button" data-interv="Vent change">Vent change</button>
+          <button type="button" data-interv="Labs drawn">Labs drawn</button>
+          <button type="button" data-interv="Echo done">Echo done</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <input type="text" id="d-interv-note" placeholder="Add a note, e.g. LR 500 mL given" autocomplete="off" style="flex:1 1 240px">
+          <button type="button" class="btn-secondary" id="d-interv-add">Log it</button>
+        </div>
+        <ul class="interv-list" id="d-interv-list"></ul>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0">
+        <button type="button" class="btn-secondary" id="d-handoff-btn">📋 Handoff report</button>
+      </div>
       <div class="novi-send">
         <img src="/static/novi-cat.webp" alt="Novi the cat" class="novi-standalone">
         <button class="novi-bubble" id="send-to-novi-btn">Send to Novi</button>
@@ -527,6 +655,19 @@
               <button type="button" class="btn-ghost" id="d-photo-close">Close</button>
             </div>
           </div>
+        </div>
+      </div>
+      <div class="handoff-modal hidden" id="d-handoff-modal">
+        <div class="handoff-card" id="handoff-print">
+          <h3>Shift handoff — donor <span id="d-handoff-optn">—</span> <span class="handoff-color-dot" id="d-handoff-dot"></span></h3>
+          <div id="d-handoff-body"></div>
+          <div class="handoff-no-print" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="btn-primary" id="d-handoff-print">Print</button>
+            <button type="button" class="btn-secondary" id="d-handoff-copy">Copy text</button>
+            <button type="button" class="btn-secondary" id="d-handoff-share">Hand over to oncoming coordinator</button>
+            <button type="button" class="btn-ghost" id="d-handoff-close">Close</button>
+          </div>
+          <div class="handoff-no-print" id="d-handoff-code-wrap" style="margin-top:12px"></div>
         </div>
       </div>
       <div class="disclaimer"><b>Recommendation language only.</b> This dashboard never writes orders. Discuss every suggested step with the AOC or medical director before acting.</div>
@@ -777,7 +918,7 @@ async function loadSampleCases() {
    Pure front-end. Every threshold comes from the Donor Management Guide;
    nothing here is a dose, an order, or a number invented by the page.
    PBW = IBW (Devine) for vent settings. */
-const DASH_FIELDS = ['d-age','d-sex','d-height','d-weight','d-admit','d-admit-other','d-pmh-other','d-art-sbp','d-art-dbp','d-cuff-sbp','d-cuff-dbp','d-map-source','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-rx'];
+const DASH_FIELDS = ['d-optn','d-age','d-sex','d-height','d-weight','d-admit','d-admit-other','d-pmh-other','d-art-sbp','d-art-dbp','d-cuff-sbp','d-cuff-dbp','d-map-source','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-rx'];
 const DASH_CHECKS = ['d-svv-vent','d-svv-tv','d-svv-rhythm','d-svv-spont','d-svv-chest'];
 const DASH_KEY = 'dm_dashboard_v1';
 const SVV_CHECKS = [
@@ -1086,6 +1227,8 @@ function evalElectrolytes(v) {
 
 function renderOrgan(id, result) {
   const el = $(id);
+  const organKey = id.replace('d-organ-', '');
+  const organName = organKey.charAt(0).toUpperCase() + organKey.slice(1);
   el.className = 'organ ' + result.cls;
   el.querySelector('.organ-status').textContent = result.cls === 'ok' ? '✓ In range' : result.status;
   const strip = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.trim(); };
@@ -1105,6 +1248,16 @@ function renderOrgan(id, result) {
   const expanded = el.dataset.expanded === '1';
   ul.classList.toggle('hidden', !expanded);
   if (hint) hint.classList.toggle('hidden', !expanded);
+  let ask = el.querySelector('.ask-novi-btn');
+  if (!ask) {
+    ask = document.createElement('button');
+    ask.type = 'button';
+    ask.className = 'btn-secondary ask-novi-btn';
+    ask.textContent = 'Ask Novi about the ' + organName + ' →';
+    ask.addEventListener('click', (e) => { e.stopPropagation(); askNoviAbout(organKey); });
+    el.appendChild(ask);
+  }
+  ask.classList.toggle('hidden', !expanded);
 }
 
 function frameworkRead(v, p) {
@@ -1203,7 +1356,10 @@ function updateDashboard() {
 
   renderPressors();
   $('d-framework').innerHTML = frameworkRead(v, p);
+  updateGuideSteps();
+  updateStatusStrip();
   saveDash();
+  updateDonorTitle();
 }
 
 function buildCaseText() {
@@ -1214,6 +1370,8 @@ function buildCaseText() {
   if (p.sex === 'M') donorBits.push('man'); else if (p.sex === 'F') donorBits.push('woman');
   if (p.h !== null) donorBits.push(dfmt(p.h, 0) + ' cm');
   if (p.w !== null) donorBits.push(dfmt(p.w, 0) + ' kg');
+  const optnId = (dval('d-optn') || '').toUpperCase();
+  if (optnId) lines.push('OPTN ID: ' + optnId + '.');
   lines.push('Donor: ' + (donorBits.length ? donorBits.join(', ') : '—') + '.');
   const admit = dval('d-admit') === 'other' ? dval('d-admit-other') : dval('d-admit');
   if (admit) lines.push('Admission reason: ' + admit + '.');
@@ -1264,40 +1422,159 @@ function buildCaseText() {
   return lines.join('\n');
 }
 
-function saveDash() {
+/* ---- Slice 2: multi-donor state ----
+   Up to 5 donors, identified by OPTN ID (never a name). Each donor keeps
+   its own form, pressors, PMH, readings, interventions, and recheck
+   timer. State lives in localStorage; switching swaps the whole sheet
+   and its color. */
+const DONOR_COLORS = [
+  {name:'green', hex:'#3E7A4E'},
+  {name:'blue', hex:'#2F6DB3'},
+  {name:'purple', hex:'#7A5CA8'},
+  {name:'orange', hex:'#C65A2E'},
+  {name:'teal', hex:'#2E8B8B'}
+];
+const DONORS_KEY = 'dm_donors_v2';
+const ACTIVE_DONOR_KEY = 'dm_active_donor_v2';
+let donors = [];
+let activeDonorId = null;
+let lastRenderedOptn = null;
+
+function newDonorRecord() {
+  return {
+    id: 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+    optnId: '', colorIdx: nextColorIdx(),
+    fields: {}, checks: {}, pressors: [], pmh: [],
+    readings: [], interventions: [], recheckDue: null, recheckMins: 30
+  };
+}
+function nextColorIdx() {
+  const used = donors.map(d => d.colorIdx);
+  for (let i = 0; i < DONOR_COLORS.length; i++) if (!used.includes(i)) return i;
+  return 0;
+}
+function activeDonor() { return donors.find(d => d.id === activeDonorId) || donors[0] || null; }
+function persistDonors() {
   try {
-    const data = {};
-    DASH_FIELDS.forEach(id => { data[id] = $(id).value; });
-    DASH_CHECKS.forEach(id => { data[id] = $(id).checked; });
-    localStorage.setItem(DASH_KEY, JSON.stringify(data));
-    localStorage.setItem(DASH_PRESSORS_KEY, JSON.stringify(pressors));
-    localStorage.setItem(DASH_PMH_KEY, JSON.stringify(pmh));
+    localStorage.setItem(DONORS_KEY, JSON.stringify(donors));
+    if (activeDonorId) localStorage.setItem(ACTIVE_DONOR_KEY, activeDonorId);
   } catch (e) {}
+}
+function captureFormInto(d) {
+  d.fields = {};
+  DASH_FIELDS.forEach(id => { d.fields[id] = $(id).value; });
+  d.checks = {};
+  DASH_CHECKS.forEach(id => { d.checks[id] = $(id).checked; });
+  d.pressors = pressors.slice();
+  d.pmh = pmh.slice();
+  const mins = parseInt($('d-recheck-mins').value, 10);
+  if (mins === 30 || mins === 60) d.recheckMins = mins;
+  const optn = (d.fields['d-optn'] || '').trim().toUpperCase();
+  d.optnId = optn;
+  if (optn) d.fields['d-optn'] = optn;
+}
+function applyDonorColor(d) {
+  const c = DONOR_COLORS[d.colorIdx] || DONOR_COLORS[0];
+  document.documentElement.style.setProperty('--donor-color', c.hex);
+}
+function loadFormFrom(d) {
+  DASH_FIELDS.forEach(id => { $(id).value = (d.fields && d.fields[id] !== undefined) ? d.fields[id] : ''; });
+  if (!$('d-map-source').value) $('d-map-source').value = 'art';
+  DASH_CHECKS.forEach(id => { $(id).checked = !!(d.checks && d.checks[id]); });
+  pressors = (d.pressors || []).slice(); renderPressors();
+  pmh = (d.pmh || []).slice(); renderPmhChips();
+  $('d-recheck-mins').value = String(d.recheckMins || 30);
+  $('d-admit-other').classList.toggle('hidden', $('d-admit').value !== 'other');
+  $('d-pressor-other').classList.add('hidden');
+  $('d-pressor-unit-other').classList.add('hidden');
+  applyDonorColor(d);
+  renderDonorChips();
+  renderReadings();
+  renderInterventions();
+  updateRecheckChip();
+  updateDashboard();
+}
+function renderDonorChips() {
+  const wrap = $('donor-chips');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  donors.forEach((d, i) => {
+    const c = DONOR_COLORS[d.colorIdx] || DONOR_COLORS[0];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'donor-chip' + (d.id === activeDonorId ? ' on' : '');
+    b.style.setProperty('--c', c.hex);
+    const dot = document.createElement('span');
+    dot.className = 'dot'; dot.style.background = c.hex;
+    const label = document.createElement('span');
+    label.textContent = d.optnId ? 'OPTN ' + d.optnId : 'Donor ' + (i + 1);
+    b.append(dot, label);
+    b.addEventListener('click', () => switchDonor(d.id));
+    wrap.appendChild(b);
+  });
+}
+function switchDonor(id) {
+  if (id === activeDonorId) return;
+  const cur = activeDonor();
+  if (cur) captureFormInto(cur);
+  activeDonorId = id;
+  persistDonors();
+  loadFormFrom(activeDonor());
+}
+function addDonorRecord(nd) {
+  let dropped = null;
+  if (donors.length >= 5) dropped = donors.shift();
+  donors.push(nd);
+  activeDonorId = nd.id;
+  persistDonors();
+  loadFormFrom(nd);
+  const msg = $('donor-msg');
+  if (msg) msg.textContent = dropped ? 'Oldest donor ' + (dropped.optnId ? 'OPTN ' + dropped.optnId : '(no OPTN ID)') + ' was dropped to make room — only the last 5 are kept.' : '';
+}
+function saveDash() {
+  const d = activeDonor();
+  if (!d) return;
+  captureFormInto(d);
+  persistDonors();
+}
+function migrateLegacy() {
+  try {
+    const raw = localStorage.getItem(DASH_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    const d = newDonorRecord();
+    d.fields = data || {};
+    try { const rp = localStorage.getItem(DASH_PRESSORS_KEY); if (rp) d.pressors = JSON.parse(rp) || []; } catch (e) {}
+    try { const rm = localStorage.getItem(DASH_PMH_KEY); if (rm) d.pmh = JSON.parse(rm) || []; } catch (e) {}
+    d.optnId = ((d.fields['d-optn'] || '') + '').trim().toUpperCase();
+    try { localStorage.removeItem(DASH_KEY); localStorage.removeItem(DASH_PRESSORS_KEY); localStorage.removeItem(DASH_PMH_KEY); } catch (e) {}
+    return d;
+  } catch (e) { return null; }
 }
 function loadDash() {
   try {
-    const raw = localStorage.getItem(DASH_KEY);
-    if (!raw) return;
-    const data = JSON.parse(raw);
-    DASH_FIELDS.forEach(id => { if (data[id] !== undefined) $(id).value = data[id]; });
-    DASH_CHECKS.forEach(id => { if (data[id] !== undefined) $(id).checked = !!data[id]; });
-    const rawP = localStorage.getItem(DASH_PRESSORS_KEY);
-    if (rawP) { try { pressors = JSON.parse(rawP) || []; } catch (e) { pressors = []; } }
-    renderPressors();
-    const rawM = localStorage.getItem(DASH_PMH_KEY);
-    if (rawM) { try { pmh = JSON.parse(rawM) || []; } catch (e) { pmh = []; } }
-    renderPmhChips();
-  } catch (e) {}
+    const raw = localStorage.getItem(DONORS_KEY);
+    if (raw) donors = JSON.parse(raw) || [];
+  } catch (e) { donors = []; }
+  if (!Array.isArray(donors)) donors = [];
+  donors = donors.slice(-5);
+  if (!donors.length) {
+    const legacy = migrateLegacy();
+    donors = legacy ? [legacy] : [newDonorRecord()];
+  }
+  activeDonorId = null;
+  try { activeDonorId = localStorage.getItem(ACTIVE_DONOR_KEY); } catch (e) {}
+  if (!donors.some(d => d.id === activeDonorId)) activeDonorId = donors[0].id;
+  loadFormFrom(activeDonor());
 }
 function resetDash() {
-  try { localStorage.removeItem(DASH_KEY); } catch (e) {}
-  DASH_FIELDS.forEach(id => { $(id).value = ''; });
-  $('d-map-source').value = 'art';
-  $('d-admit-other').classList.add('hidden');
-  pressors = []; renderPressors();
-  pmh = []; renderPmhChips();
-  DASH_CHECKS.forEach(id => { $(id).checked = false; });
-  updateDashboard();
+  // "New case" clears the active donor's worksheet, not the whole list.
+  const d = activeDonor();
+  if (!d) return;
+  d.fields = {}; d.checks = {}; d.pressors = []; d.pmh = [];
+  d.readings = []; d.interventions = []; d.recheckDue = null; d.optnId = '';
+  persistDonors();
+  loadFormFrom(d);
 }
 
 DASH_FIELDS.forEach(id => {
@@ -1336,8 +1613,10 @@ document.querySelector('.organ-board').addEventListener('click', (e) => {
   const expanded = tile.dataset.expanded === '1';
   const ul = tile.querySelector('.organ-lines');
   const hint = tile.querySelector('.organ-hint');
+  const ask = tile.querySelector('.ask-novi-btn');
   if (ul) ul.classList.toggle('hidden', !expanded);
   if (hint) hint.classList.toggle('hidden', !expanded);
+  if (ask) ask.classList.toggle('hidden', !expanded);
 });
 $('d-pmh-more-btn').addEventListener('click', () => {
   const more = $('d-pmh-more');
@@ -1458,9 +1737,361 @@ $('send-to-novi-btn').addEventListener('click', () => {
   try { $('chat-input').scrollIntoView({behavior: 'smooth', block: 'center'}); } catch (e) {}
   sendChat();
 });
-$('signout-btn').addEventListener('click', resetDash);
 $('new-case-btn').addEventListener('click', resetDash);
 updateDashboard();
+
+/* ---- Slice 2: guided start, trends, recheck, interventions, handoff ---- */
+function fmtTime(dt) {
+  try { return dt.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); }
+  catch (e) { return ''; }
+}
+function setStep(id, done, num) {
+  const el = $(id);
+  if (!el) return;
+  el.classList.toggle('done', done);
+  const mark = el.querySelector('.step-mark');
+  if (mark) mark.textContent = done ? '✓' : String(num);
+}
+function updateGuideSteps() {
+  const p = profile(), v = readVitals();
+  const s1 = !!((dval('d-optn') || '') && p.age !== null && p.sex && p.h !== null && p.w !== null);
+  const s2 = !!(v.map !== null && v.cvp !== null);
+  const s3 = Object.values(lastEval).some(r => r && (r.cls === 'ok' || r.cls === 'bad'));
+  setStep('step-1', s1, 1); setStep('step-2', s2, 2); setStep('step-3', s3, 3);
+}
+function updateStatusStrip() {
+  const el = $('d-status-strip');
+  if (!el) return;
+  const vals = Object.values(lastEval);
+  const ok = vals.filter(r => r.cls === 'ok').length;
+  const bad = vals.filter(r => r.cls === 'bad').length;
+  if (!ok && !bad) { el.textContent = 'Enter vitals to see the board.'; return; }
+  el.innerHTML = ok + ' in range · <span class="bad-count">' + bad + ' need attention</span>';
+}
+function updateDonorTitle() {
+  const optn = (dval('d-optn') || '').toUpperCase();
+  $('d-donor-title').textContent = optn ? 'Donor Dashboard — OPTN ' + optn : 'Donor Dashboard';
+  if (optn !== lastRenderedOptn) { lastRenderedOptn = optn; renderDonorChips(); }
+}
+
+/* Readings — one snapshot per recheck, per donor. No charts, a small
+   table plus a "what changed" line vs the previous reading. */
+function saveReading() {
+  const d = activeDonor();
+  if (!d) return;
+  const v = readVitals();
+  const pf = (v.pao2 !== null && v.fio2 !== null && v.fio2 > 0) ? v.pao2 / v.fio2 : null;
+  const snap = {
+    ts: new Date().toISOString(),
+    map: v.map, cvp: v.cvp, hr: v.hr, spo2: v.spo2, uo: v.uo, pf,
+    na: v.na, k: v.k, lactate: v.lactate,
+    drips: pressors.map(pp => { const dd = pressorDoseText(pp); return pp.name + (dd ? ' ' + dd : ''); }).join('; ')
+  };
+  d.readings.push(snap);
+  if (d.readings.length > 20) d.readings = d.readings.slice(-20);
+  d.recheckDue = Date.now() + (d.recheckMins || 30) * 60000;
+  persistDonors();
+  renderReadings();
+  updateRecheckChip();
+  $('d-save-reading-msg').textContent = 'Saved ' + fmtTime(new Date()) + ' — recheck in ' + (d.recheckMins || 30) + ' min.';
+}
+function renderReadings() {
+  const d = activeDonor();
+  const wrap = $('d-readings-wrap'), wc = $('d-what-changed');
+  if (!wrap || !wc) return;
+  if (!d || !d.readings.length) {
+    wrap.innerHTML = '<p class="dash-note">No readings saved yet.</p>';
+    wc.textContent = '';
+    return;
+  }
+  const last = d.readings.slice(-5);
+  let html = '<table class="readings-table"><tr><th>Time</th><th>MAP</th><th>UO (mL/h)</th><th>CVP</th><th>SpO₂</th></tr>';
+  last.forEach(r => {
+    html += '<tr><td>' + esc(fmtTime(new Date(r.ts))) + '</td><td>' + (r.map !== null && r.map !== undefined ? Math.round(r.map) : '—') + '</td><td>' + (r.uo !== null && r.uo !== undefined ? r.uo : '—') + '</td><td>' + (r.cvp !== null && r.cvp !== undefined ? r.cvp : '—') + '</td><td>' + (r.spo2 !== null && r.spo2 !== undefined ? r.spo2 : '—') + '</td></tr>';
+  });
+  html += '</table>';
+  wrap.innerHTML = html;
+  if (d.readings.length >= 2) {
+    const a = d.readings[d.readings.length - 2], b = d.readings[d.readings.length - 1];
+    const bits = [];
+    if (a.map !== null && a.map !== undefined && b.map !== null && b.map !== undefined) bits.push('MAP ' + Math.round(a.map) + ' → ' + Math.round(b.map));
+    if (a.uo !== null && a.uo !== undefined && b.uo !== null && b.uo !== undefined) bits.push('UO ' + a.uo + ' → ' + b.uo + ' mL/h');
+    if (a.cvp !== null && a.cvp !== undefined && b.cvp !== null && b.cvp !== undefined) bits.push('CVP ' + a.cvp + ' → ' + b.cvp);
+    wc.textContent = bits.length ? bits.join(' · ') + ' since ' + fmtTime(new Date(a.ts)) + '.' : 'Latest reading saved — not enough overlap to compare.';
+  } else {
+    wc.textContent = 'First reading saved. Save the next recheck to see what changed.';
+  }
+}
+
+/* Recheck timer — starts when a reading is saved; guide says recheck
+   30–60 min after a fluid challenge (§3). Front-end only. */
+function updateRecheckChip() {
+  const d = activeDonor();
+  const chip = $('d-recheck-chip');
+  if (!chip) return;
+  if (!d || !d.recheckDue) { chip.classList.add('hidden'); return; }
+  chip.classList.remove('hidden');
+  const mins = Math.round((d.recheckDue - Date.now()) / 60000);
+  if (mins <= 0) { chip.textContent = 'Recheck due'; chip.classList.add('due'); }
+  else { chip.textContent = 'Recheck MAP in ' + mins + ' min'; chip.classList.remove('due'); }
+}
+
+/* Interventions — what has been done, timestamped, per donor. */
+function addIntervention(text) {
+  text = (text || '').trim();
+  if (!text) return;
+  const d = activeDonor();
+  if (!d) return;
+  d.interventions.push({ts: new Date().toISOString(), text});
+  persistDonors();
+  renderInterventions();
+}
+function renderInterventions() {
+  const d = activeDonor();
+  const ul = $('d-interv-list');
+  if (!ul) return;
+  ul.innerHTML = '';
+  if (!d || !d.interventions.length) {
+    const li = document.createElement('li');
+    li.className = 'dash-note'; li.style.border = 'none'; li.textContent = 'Nothing logged yet.';
+    ul.appendChild(li);
+    return;
+  }
+  d.interventions.slice().reverse().forEach(iv => {
+    const li = document.createElement('li');
+    li.innerHTML = '<b>' + esc(fmtTime(new Date(iv.ts))) + '</b> — ' + esc(iv.text);
+    ul.appendChild(li);
+  });
+}
+
+/* ---- Shift handoff report + handover ---- */
+function handoffData() {
+  const d = activeDonor();
+  const v = readVitals();
+  const pf = (v.pao2 !== null && v.fio2 !== null && v.fio2 > 0) ? v.pao2 / v.fio2 : null;
+  const c = DONOR_COLORS[(d && d.colorIdx) || 0] || DONOR_COLORS[0];
+  const board = ['heart', 'lungs', 'kidneys', 'liver', 'electrolytes'].map(k => ({
+    name: k.charAt(0).toUpperCase() + k.slice(1),
+    status: lastEval[k] ? lastEval[k].status : '—'
+  }));
+  const vitBits = [];
+  if (v.map !== null) vitBits.push('MAP ' + Math.round(v.map) + ' mmHg' + (v.mapUsed ? ' (' + v.mapUsed + ')' : ''));
+  if (v.cvp !== null) vitBits.push('CVP ' + v.cvp + ' mmHg');
+  if (v.hr !== null) vitBits.push('HR ' + v.hr + ' bpm');
+  if (v.spo2 !== null) vitBits.push('SpO₂ ' + v.spo2 + '%');
+  if (v.uo !== null) vitBits.push('UO ' + v.uo + ' mL/h');
+  if (pf !== null) vitBits.push('P:F ' + Math.round(pf));
+  if (v.na !== null) vitBits.push('Na ' + v.na);
+  if (v.k !== null) vitBits.push('K ' + v.k);
+  if (v.lactate !== null) vitBits.push('Lactate ' + v.lactate);
+  const drips = pressors.length
+    ? pressors.map(pp => { const dd = pressorDoseText(pp); return pp.name + (dd ? ' ' + dd : ''); })
+    : [];
+  const outstanding = [];
+  Object.entries(lastEval).forEach(([k, r]) => { if (r && r.cls === 'bad') outstanding.push(k + ' out of range'); });
+  if (d && d.recheckDue && Date.now() >= d.recheckDue) outstanding.push('Recheck due');
+  return {
+    optn: d ? d.optnId : '', colorName: c.name, colorHex: c.hex,
+    when: new Date().toLocaleString(),
+    board, vitals: vitBits.join(' · '),
+    trend: ($('d-what-changed') ? $('d-what-changed').textContent : ''),
+    drips, interventions: (d ? d.interventions : []) || [],
+    outstanding
+  };
+}
+function openHandoff() {
+  const h = handoffData();
+  $('d-handoff-optn').textContent = h.optn ? 'OPTN ' + h.optn : '(no OPTN ID yet)';
+  $('d-handoff-dot').style.background = h.colorHex;
+  $('d-handoff-body').innerHTML =
+    '<p class="dash-note">' + esc(h.when) + ' · Donor color: ' + esc(h.colorName) + '</p>' +
+    '<h4>Organ board</h4><ul>' + h.board.map(b => '<li><b>' + esc(b.name) + ':</b> ' + esc(b.status) + '</li>').join('') + '</ul>' +
+    '<h4>Latest vitals</h4><p>' + (h.vitals ? esc(h.vitals) : 'No vitals entered.') + '</p>' +
+    (h.trend ? '<p><b>Trend:</b> ' + esc(h.trend) + '</p>' : '') +
+    '<h4>Drips</h4><p>' + (h.drips.length ? esc(h.drips.join('; ')) : 'None') + '</p>' +
+    '<h4>What has been done</h4>' + (h.interventions.length
+      ? '<ul>' + h.interventions.map(iv => '<li><b>' + esc(fmtTime(new Date(iv.ts))) + '</b> — ' + esc(iv.text) + '</li>').join('') + '</ul>'
+      : '<p class="dash-note">Nothing logged.</p>') +
+    '<h4>Outstanding</h4><p>' + (h.outstanding.length ? esc(h.outstanding.join('; ')) : 'Nothing outstanding.') + '</p>' +
+    '<p class="dash-note">Recommendation language only — not orders. Confirm everything with the AOC / medical director.</p>';
+  $('d-handoff-code-wrap').textContent = '';
+  $('d-handoff-modal').classList.remove('hidden');
+}
+function handoffText() {
+  const h = handoffData();
+  const lines = [];
+  lines.push('SHIFT HANDOFF — Donor Management (Novem Vitae)');
+  lines.push('Donor OPTN ID: ' + (h.optn || '—') + '  ·  ' + h.when + '  ·  Donor color: ' + h.colorName);
+  lines.push('');
+  lines.push('Organ board: ' + h.board.map(b => b.name + ' — ' + b.status).join('; '));
+  lines.push('Latest vitals: ' + (h.vitals || 'No vitals entered.'));
+  if (h.trend) lines.push('Trend: ' + h.trend);
+  lines.push('Drips: ' + (h.drips.length ? h.drips.join('; ') : 'None'));
+  lines.push('What has been done:');
+  if (h.interventions.length) h.interventions.forEach(iv => lines.push('  - ' + fmtTime(new Date(iv.ts)) + ' — ' + iv.text));
+  else lines.push('  (nothing logged)');
+  lines.push('Outstanding: ' + (h.outstanding.length ? h.outstanding.join('; ') : 'Nothing outstanding.'));
+  lines.push('Recommendation language only — not orders. Confirm everything with the AOC / medical director.');
+  return lines.join('\n');
+}
+async function copyHandoff() {
+  const text = handoffText();
+  const btn = $('d-handoff-copy');
+  const done = () => { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy text'; }, 2000); };
+  try { await navigator.clipboard.writeText(text); done(); return; } catch (e) {}
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e2) { btn.textContent = 'Copy failed — select the report text'; }
+  ta.remove();
+}
+function donorRecordForHandoff(d) {
+  captureFormInto(d);
+  return {
+    optnId: d.optnId, fields: d.fields, checks: d.checks,
+    pressors: d.pressors, pmh: d.pmh, readings: d.readings,
+    interventions: d.interventions, recheckDue: d.recheckDue,
+    recheckMins: d.recheckMins
+  };
+}
+async function shareHandoff() {
+  const d = activeDonor();
+  const wrap = $('d-handoff-code-wrap');
+  if (!d) return;
+  wrap.textContent = 'Creating handover code…';
+  try {
+    const res = await api('/api/handoff', {method: 'POST', body: JSON.stringify({donor: donorRecordForHandoff(d)})});
+    if (!res.body.ok) { wrap.textContent = 'Could not create a code: ' + (res.body.error || 'try again.'); return; }
+    wrap.innerHTML = '';
+    const b = document.createElement('b');
+    b.textContent = 'Give this code to the oncoming coordinator: ' + res.body.code + ' (expires in 24 hours)';
+    wrap.appendChild(b);
+  } catch (e) {
+    wrap.textContent = 'Could not reach the server.';
+  }
+}
+async function receiveHandover() {
+  const code = $('donor-receive-code').value.trim().toUpperCase();
+  const msg = $('donor-receive-msg');
+  if (!code) { msg.textContent = 'Enter the 6-letter code.'; return; }
+  msg.textContent = 'Checking…';
+  try {
+    const res = await api('/api/handoff/' + encodeURIComponent(code));
+    if (!res.body.ok) { msg.textContent = res.body.error || 'That code did not work.'; return; }
+    const rec = res.body.donor || {};
+    const nd = newDonorRecord();
+    nd.optnId = (rec.optnId || '').toUpperCase();
+    nd.fields = (rec.fields && typeof rec.fields === 'object') ? rec.fields : {};
+    nd.checks = (rec.checks && typeof rec.checks === 'object') ? rec.checks : {};
+    nd.pressors = Array.isArray(rec.pressors) ? rec.pressors : [];
+    nd.pmh = Array.isArray(rec.pmh) ? rec.pmh : [];
+    nd.readings = Array.isArray(rec.readings) ? rec.readings : [];
+    nd.interventions = Array.isArray(rec.interventions) ? rec.interventions : [];
+    nd.recheckDue = rec.recheckDue || null;
+    nd.recheckMins = rec.recheckMins || 30;
+    if (nd.optnId) nd.fields['d-optn'] = nd.optnId;
+    addDonorRecord(nd);
+    msg.textContent = 'Donor ' + (nd.optnId ? 'OPTN ' + nd.optnId : '') + ' imported.';
+    $('donor-receive-code').value = '';
+  } catch (e) {
+    msg.textContent = 'Could not reach the server.';
+  }
+}
+
+/* Per-organ Ask Novi — fills the chat with a question about that organ,
+   using its current values, and sends it. */
+function askNoviAbout(organKey) {
+  const name = organKey.charAt(0).toUpperCase() + organKey.slice(1);
+  const res = lastEval[organKey];
+  const v = readVitals();
+  const bits = [];
+  if (organKey === 'heart') {
+    if (v.map !== null) bits.push('MAP ' + Math.round(v.map) + ' mmHg');
+    if (v.cvp !== null) bits.push('CVP ' + v.cvp + ' mmHg');
+    if (v.lvef !== null) bits.push('LVEF ' + v.lvef + '%');
+    if (v.sf !== null) bits.push('shortening fraction ' + v.sf + '%');
+  } else if (organKey === 'lungs') {
+    if (v.pao2 !== null) bits.push('PaO2 ' + v.pao2 + ' mmHg');
+    if (v.fio2 !== null) bits.push('FiO2 ' + Math.round(v.fio2 * 100) + '%');
+    if (v.peep !== null) bits.push('PEEP ' + v.peep + ' cm H2O');
+    if (v.tv !== null) bits.push('TV ' + v.tv + ' mL');
+    if (v.ph !== null) bits.push('pH ' + v.ph);
+    if (v.paco2 !== null) bits.push('PaCO2 ' + v.paco2 + ' mmHg');
+  } else if (organKey === 'kidneys') {
+    if (v.uo !== null) bits.push('UO ' + v.uo + ' mL/h');
+    if (v.na !== null) bits.push('Na ' + v.na);
+  } else if (organKey === 'electrolytes') {
+    if (v.na !== null) bits.push('Na ' + v.na + ' mEq/L');
+    if (v.k !== null) bits.push('K ' + v.k + ' mEq/L');
+  } else if (organKey === 'liver') {
+    bits.push('the guide states no liver target');
+  }
+  const q = 'About the ' + name.toLowerCase() + (bits.length ? ' — current values: ' + bits.join(', ') + '.' : '.') +
+    ' The board says: ' + (res ? res.status : 'no data') + '. What is the best next step for the ' + name.toLowerCase() + ', per the guide?';
+  $('chat-input').value = q;
+  try { $('chat-input').scrollIntoView({behavior: 'smooth', block: 'center'}); } catch (e) {}
+  sendChat();
+}
+
+/* ---- Slice 2 wiring ---- */
+$('d-optn').addEventListener('input', (e) => {
+  const v = e.target.value.toUpperCase();
+  if (e.target.value !== v) e.target.value = v;
+});
+$('donor-new-btn').addEventListener('click', () => {
+  addDonorRecord(newDonorRecord());
+  $('d-optn').focus();
+});
+$('donor-receive-btn').addEventListener('click', () => {
+  $('donor-receive-wrap').classList.toggle('hidden');
+  if (!$('donor-receive-wrap').classList.contains('hidden')) $('donor-receive-code').focus();
+});
+$('donor-receive-go').addEventListener('click', receiveHandover);
+$('donor-receive-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); receiveHandover(); } });
+$('d-fio2-chips').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-fio2]');
+  if (!b) return;
+  $('d-fio2').value = b.dataset.fio2;
+  updateDashboard();
+});
+$('d-drip-chips').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-drip]');
+  if (!b) return;
+  $('d-pressor-select').value = b.dataset.drip;
+  $('d-pressor-other').classList.add('hidden');
+  $('d-pressor-unit').value = b.dataset.unit;
+  $('d-pressor-unit-other').classList.add('hidden');
+  $('d-pressor-amount').focus();
+});
+$('d-save-reading-btn').addEventListener('click', saveReading);
+$('d-recheck-mins').addEventListener('change', () => {
+  const d = activeDonor();
+  if (d) { d.recheckMins = parseInt($('d-recheck-mins').value, 10) || 30; persistDonors(); }
+});
+$('d-interv-chips').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-interv]');
+  if (!b) return;
+  addIntervention(b.dataset.interv);
+});
+$('d-interv-add').addEventListener('click', () => { addIntervention($('d-interv-note').value); $('d-interv-note').value = ''; });
+$('d-interv-note').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addIntervention($('d-interv-note').value); $('d-interv-note').value = ''; } });
+$('d-handoff-btn').addEventListener('click', openHandoff);
+$('d-handoff-close').addEventListener('click', () => $('d-handoff-modal').classList.add('hidden'));
+$('d-handoff-modal').addEventListener('click', (e) => { if (e.target === $('d-handoff-modal')) $('d-handoff-modal').classList.add('hidden'); });
+$('d-handoff-print').addEventListener('click', () => window.print());
+$('d-handoff-copy').addEventListener('click', copyHandoff);
+$('d-handoff-share').addEventListener('click', shareHandoff);
+
+/* Dim bedside mode for night shifts — persisted per device. */
+const BEDSIDE_KEY = 'dm_bedside_v1';
+function applyBedside(on) {
+  document.body.classList.toggle('bedside', !!on);
+  $('bedside-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('bedside-btn').textContent = on ? '☀️ Day mode' : '🌙 Bedside mode';
+  try { localStorage.setItem(BEDSIDE_KEY, on ? '1' : '0'); } catch (e) {}
+}
+$('bedside-btn').addEventListener('click', () => applyBedside(!document.body.classList.contains('bedside')));
+try { applyBedside(localStorage.getItem(BEDSIDE_KEY) === '1'); } catch (e) {}
+setInterval(updateRecheckChip, 30000);
 
 /* ---- restore session ---- */
 (async () => {

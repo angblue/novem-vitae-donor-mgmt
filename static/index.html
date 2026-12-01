@@ -76,6 +76,20 @@
   .dash-grid label{margin-top:8px}
   .dash-grid input,.dash-grid select{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--steely);border-radius:8px;background:#fff;color:var(--ink)}
   .dash-grid select{font-family:inherit}
+  .pressor-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:4px}
+  .pressor-row select,.pressor-row input{flex:1 1 160px;padding:10px 12px;font-size:16px;border:1px solid var(--steely);border-radius:8px;background:#fff;color:var(--ink);font-family:inherit}
+  .pressor-list{list-style:none;margin:8px 0 0;padding:0}
+  .pressor-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:6px;font-size:15px}
+  .pressor-list button{border:none;background:none;color:var(--navy);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px}
+  .send-novi-row{text-align:right;margin-top:14px}
+  .btn-novi{display:inline-flex;align-items:center;gap:10px;padding:10px 18px}
+  .btn-novi img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+  .profile-field{margin-top:10px}
+  .profile-field select,.profile-field input{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--steely);border-radius:8px;background:#fff;color:var(--ink);font-family:inherit}
+  .profile-field input{margin-top:8px}
+  .pmh-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .pmh-chip{padding:7px 12px;font-size:14px;border:1px solid var(--steely);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer;font-family:inherit}
+  .pmh-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
   .dash-grid textarea{grid-column:1/-1}
   .computed{background:var(--mist);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:14px}
   .computed b{color:var(--navy)}
@@ -156,7 +170,10 @@
       <input type="email" id="auth-email" autocomplete="email" placeholder="you@example.com">
       <label for="auth-password">Password</label>
       <input type="password" id="auth-password" autocomplete="current-password" placeholder="8+ characters">
+      <button type="button" class="btn-ghost" id="auth-show-pw" style="padding:4px 0">Show password</button>
       <div id="seat-wrap" class="hidden">
+        <label for="auth-password2">Confirm password</label>
+        <input type="password" id="auth-password2" autocomplete="new-password" placeholder="Type it again">
         <label for="auth-seat">Seat code</label>
         <input type="text" id="auth-seat" autocomplete="off" placeholder="DM-XXXXX-XXXXX">
         <p class="muted small">A seat code is single-use and starts a 4-month seat.</p>
@@ -191,6 +208,46 @@
           <div><label for="d-height">Height (cm)</label><input type="number" id="d-height" min="30" max="250" step="0.1" inputmode="decimal" placeholder="e.g. 178"></div>
           <div><label for="d-weight">Weight (kg)</label><input type="number" id="d-weight" min="1" max="300" step="0.1" inputmode="decimal" placeholder="e.g. 80"></div>
         </div>
+        <div class="profile-field">
+          <label for="d-admit">Admission reason</label>
+          <select id="d-admit">
+            <option value="">— select —</option>
+            <option>Traumatic brain injury</option>
+            <option>Anoxic brain injury (cardiac arrest)</option>
+            <option>Intracranial hemorrhage</option>
+            <option>Subarachnoid hemorrhage</option>
+            <option>Ischemic stroke</option>
+            <option>Brain tumor</option>
+            <option>Overdose</option>
+            <option>Drowning</option>
+            <option>Hanging / asphyxiation</option>
+            <option>Meningitis / encephalitis</option>
+            <option value="other">Other</option>
+          </select>
+          <input type="text" id="d-admit-other" class="hidden" placeholder="Other admission reason" autocomplete="off">
+        </div>
+        <div class="profile-field">
+          <label>Past medical history — tap all that apply</label>
+          <div class="pmh-chips" id="d-pmh-chips">
+            <button type="button" class="pmh-chip" data-pmh="Hypertension">Hypertension</button>
+            <button type="button" class="pmh-chip" data-pmh="Diabetes">Diabetes</button>
+            <button type="button" class="pmh-chip" data-pmh="CKD">CKD</button>
+            <button type="button" class="pmh-chip" data-pmh="COPD">COPD</button>
+            <button type="button" class="pmh-chip" data-pmh="Asthma">Asthma</button>
+            <button type="button" class="pmh-chip" data-pmh="Coronary artery disease">Coronary artery disease</button>
+            <button type="button" class="pmh-chip" data-pmh="Heart failure">Heart failure</button>
+            <button type="button" class="pmh-chip" data-pmh="Atrial fibrillation">Atrial fibrillation</button>
+            <button type="button" class="pmh-chip" data-pmh="Stroke / TIA">Stroke / TIA</button>
+            <button type="button" class="pmh-chip" data-pmh="Cancer">Cancer</button>
+            <button type="button" class="pmh-chip" data-pmh="Smoking">Smoking</button>
+            <button type="button" class="pmh-chip" data-pmh="Alcohol use">Alcohol use</button>
+            <button type="button" class="pmh-chip" data-pmh="IV drug use">IV drug use</button>
+            <button type="button" class="pmh-chip" data-pmh="Hepatitis">Hepatitis</button>
+            <button type="button" class="pmh-chip" data-pmh="Seizures">Seizures</button>
+            <button type="button" class="pmh-chip" data-pmh="None known">None known</button>
+          </div>
+          <input type="text" id="d-pmh-other" placeholder="Other PMH, e.g. lupus, sickle cell" autocomplete="off">
+        </div>
         <div class="computed">
           <div class="computed-row">
             <span>IBW (Devine): <b id="d-ibw">—</b></span>
@@ -208,37 +265,46 @@
         <div class="patient-monitor">
           <div class="patient-svg" role="img" aria-label="Schematic drawing of a donor lying in a hospital bed">
             <svg viewBox="0 0 360 190" xmlns="http://www.w3.org/2000/svg">
+              <!-- floor shadow -->
+              <ellipse cx="180" cy="172" rx="150" ry="8" fill="#e8edf1"/>
               <!-- IV pole and bag -->
-              <line x1="326" y1="26" x2="326" y2="112" stroke="#5B7A99" stroke-width="4"/>
-              <line x1="326" y1="26" x2="306" y2="26" stroke="#5B7A99" stroke-width="4"/>
-              <rect x="296" y="26" width="18" height="30" rx="5" fill="#fff" stroke="#5B7A99" stroke-width="2"/>
-              <line x1="305" y1="56" x2="305" y2="112" stroke="#5B7A99" stroke-width="2" stroke-dasharray="3 3"/>
-              <!-- bed -->
-              <rect x="24" y="30" width="9" height="102" rx="3" fill="#5B7A99"/>
-              <rect x="330" y="30" width="9" height="102" rx="3" fill="#5B7A99"/>
-              <rect x="24" y="128" width="320" height="12" rx="5" fill="#16233D"/>
-              <rect x="48" y="140" width="9" height="18" fill="#5B7A99"/>
-              <rect x="302" y="140" width="9" height="18" fill="#5B7A99"/>
-              <rect x="33" y="112" width="300" height="16" rx="7" fill="#fff" stroke="#d7dee5" stroke-width="2"/>
+              <line x1="336" y1="22" x2="336" y2="128" stroke="#5B7A99" stroke-width="4" stroke-linecap="round"/>
+              <line x1="336" y1="22" x2="318" y2="22" stroke="#5B7A99" stroke-width="4" stroke-linecap="round"/>
+              <rect x="308" y="22" width="20" height="34" rx="6" fill="#eaf3f8" stroke="#5B7A99" stroke-width="2"/>
+              <line x1="311" y1="42" x2="325" y2="42" stroke="#5B7A99" stroke-width="2"/>
+              <path d="M318 56 Q318 92 296 104" stroke="#5B7A99" stroke-width="2" stroke-dasharray="3 3" fill="none"/>
+              <!-- bed: headboard, frame, legs -->
+              <rect x="30" y="40" width="10" height="88" rx="4" fill="#5B7A99"/>
+              <rect x="30" y="122" width="300" height="12" rx="6" fill="#16233D"/>
+              <rect x="44" y="134" width="8" height="24" rx="2" fill="#5B7A99"/>
+              <rect x="306" y="134" width="8" height="24" rx="2" fill="#5B7A99"/>
+              <!-- mattress -->
+              <rect x="40" y="106" width="290" height="18" rx="8" fill="#fff" stroke="#d7dee5" stroke-width="2"/>
               <!-- pillow -->
-              <rect x="46" y="92" width="58" height="20" rx="9" fill="#fff" stroke="#d7dee5" stroke-width="2"/>
+              <rect x="50" y="86" width="66" height="22" rx="10" fill="#fff" stroke="#d7dee5" stroke-width="2"/>
+              <path d="M58 97 Q83 93 108 97" stroke="#d7dee5" stroke-width="2" fill="none"/>
               <!-- head -->
-              <circle cx="75" cy="80" r="15" fill="#f3d3bd" stroke="#16233D" stroke-width="2"/>
-              <path d="M60 79 Q62 64 75 64 Q88 64 90 79 Q84 71 75 71 Q66 71 60 79Z" fill="#16233D"/>
+              <circle cx="83" cy="72" r="16" fill="#f3d3bd" stroke="#16233D" stroke-width="2"/>
+              <path d="M67 71 Q69 55 83 55 Q97 55 99 71 Q93 62 83 62 Q73 62 67 71Z" fill="#16233D"/>
+              <path d="M72 74 Q75 77 78 74" stroke="#16233D" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+              <path d="M86 74 Q89 77 92 74" stroke="#16233D" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+              <path d="M79 82 Q83 84 87 82" stroke="#b98a6a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+              <!-- neck and shoulders -->
+              <path d="M70 88 Q83 84 96 88 L100 102 L66 102 Z" fill="#f3d3bd"/>
               <!-- blanket over body -->
-              <path d="M104 112 L104 98 Q104 84 120 82 L152 78 Q205 74 262 80 Q312 86 322 100 L322 112 Z" fill="#7A8B7A"/>
-              <path d="M130 88 Q190 82 260 88" stroke="#6a7a6a" stroke-width="2" fill="none"/>
-              <path d="M128 100 Q190 94 268 100" stroke="#6a7a6a" stroke-width="2" fill="none"/>
-              <!-- arm resting on blanket -->
-              <path d="M118 96 Q152 104 186 100" stroke="#f3d3bd" stroke-width="6" stroke-linecap="round" fill="none"/>
-              <circle cx="189" cy="100" r="4" fill="#f3d3bd"/>
+              <path d="M100 108 Q110 90 140 88 Q200 82 262 88 Q312 94 326 106 L326 124 L100 124 Z" fill="#7A8B7A"/>
+              <path d="M126 98 Q196 90 282 98" stroke="#67795f" stroke-width="2" fill="none"/>
+              <path d="M124 112 Q196 104 288 112" stroke="#67795f" stroke-width="2" fill="none"/>
+              <!-- arm and hand resting on blanket -->
+              <path d="M112 100 Q150 110 184 106" stroke="#f3d3bd" stroke-width="7" stroke-linecap="round" fill="none"/>
+              <ellipse cx="190" cy="106" rx="9" ry="5" fill="#f3d3bd" transform="rotate(-8 190 106)"/>
             </svg>
           </div>
           <div class="monitor">
             <div class="mon-title"><span>Monitor — entered values</span><span class="tag">Not live</span></div>
             <div class="mon-grid">
               <div class="mon-cell"><div class="mon-label">Heart rate</div><div class="mon-value dim" id="d-mon-hr">—</div></div>
-              <div class="mon-cell"><div class="mon-label">MAP</div><div class="mon-value dim" id="d-mon-map">—</div></div>
+              <div class="mon-cell"><div class="mon-label" id="d-mon-map-label">MAP</div><div class="mon-value dim" id="d-mon-map">—</div></div>
               <div class="mon-cell"><div class="mon-label">SpO₂</div><div class="mon-value dim" id="d-mon-spo2">—</div></div>
               <div class="mon-cell"><div class="mon-label">CVP</div><div class="mon-value dim" id="d-mon-cvp">—</div></div>
               <div class="mon-cell"><div class="mon-label">PEEP</div><div class="mon-value dim" id="d-mon-peep">—</div></div>
@@ -254,7 +320,12 @@
       <div class="card">
         <h3>Vitals, labs &amp; vent</h3>
         <div class="dash-grid">
-          <div><label for="d-map">MAP (mmHg)</label><input type="number" id="d-map" step="1" inputmode="numeric" placeholder="e.g. 58"></div>
+          <div><label for="d-art-sbp">Art line SBP (mmHg)</label><input type="number" id="d-art-sbp" step="1" inputmode="numeric" placeholder="e.g. 98"></div>
+          <div><label for="d-art-dbp">Art line DBP (mmHg)</label><input type="number" id="d-art-dbp" step="1" inputmode="numeric" placeholder="e.g. 52"></div>
+          <div><label for="d-cuff-sbp">Cuff SBP (mmHg)</label><input type="number" id="d-cuff-sbp" step="1" inputmode="numeric" placeholder="e.g. 104"></div>
+          <div><label for="d-cuff-dbp">Cuff DBP (mmHg)</label><input type="number" id="d-cuff-dbp" step="1" inputmode="numeric" placeholder="e.g. 58"></div>
+          <div><label for="d-map-source">Use for MAP</label><select id="d-map-source"><option value="art">Art line</option><option value="cuff">Cuff</option><option value="direct">Direct MAP</option></select></div>
+          <div><label for="d-map">MAP (mmHg) — direct</label><input type="number" id="d-map" step="1" inputmode="numeric" placeholder="e.g. 58"></div>
           <div><label for="d-cvp">CVP (mmHg)</label><input type="number" id="d-cvp" step="0.5" inputmode="decimal" placeholder="e.g. 3"></div>
           <div><label for="d-hr">Heart rate (bpm)</label><input type="number" id="d-hr" step="1" inputmode="numeric" placeholder="e.g. 112"></div>
           <div><label for="d-spo2">SpO₂ (%)</label><input type="number" id="d-spo2" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 97"></div>
@@ -274,11 +345,12 @@
         </div>
         <div class="computed">
           <div class="computed-row">
+            <span>MAP: <b id="d-map-resolved">—</b></span>
             <span>Urine output: <b id="d-uo-kg">—</b></span>
             <span>P:F ratio: <b id="d-pf-auto">—</b></span>
             <span>Tidal volume: <b id="d-tv-kg">—</b></span>
           </div>
-          <div class="formula">Urine output mL/kg/h = mL/h ÷ weight kg. P:F = PaO₂ ÷ FiO₂ (as a fraction). Tidal volume mL/kg PBW = mL ÷ PBW.</div>
+          <div class="formula">MAP = (SBP + 2 × DBP) ÷ 3. Urine output mL/kg/h = mL/h ÷ weight kg. P:F = PaO₂ ÷ FiO₂ (as a fraction). Tidal volume mL/kg PBW = mL ÷ PBW.</div>
         </div>
         <div class="svv-box" id="d-svv-box">
           <b>SVV validity — FloTrac (Guide §5, A22)</b>
@@ -293,7 +365,41 @@
           <div><label for="d-svv">SVV (%)</label><input type="number" id="d-svv" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 18" style="width:120px;padding:10px 12px;font-size:16px;border:1px solid var(--steely);border-radius:8px"></div>
           <p class="dash-note" id="d-svv-result" style="margin-top:10px">Enter an SVV value to check it.</p>
         </div>
-        <div><label for="d-rx">Current pressors / fluids (free text)</label><textarea id="d-rx" rows="2" placeholder="e.g. norepinephrine 0.15 mcg/kg/min; LR 500 mL challenge given"></textarea></div>
+        <div>
+          <label for="d-pressor-select">Drips — pressors / inotropes</label>
+          <div class="pressor-row">
+            <select id="d-pressor-select">
+              <option value="">— select —</option>
+              <option>Levophed (norepinephrine)</option>
+              <option>Adrenalin (epinephrine)</option>
+              <option>Intropin (dopamine)</option>
+              <option>Neo-Synephrine (phenylephrine)</option>
+              <option>Vasostrict (vasopressin)</option>
+              <option>Primacor (milrinone)</option>
+              <option>Dobutrex (dobutamine)</option>
+              <option>Isuprel (isoproterenol)</option>
+              <option>Giapreza (angiotensin II)</option>
+              <option value="other">Other — type it in</option>
+            </select>
+            <input type="text" id="d-pressor-other" class="hidden" placeholder="Other pressor name" autocomplete="off">
+            <input type="number" id="d-pressor-amount" step="any" min="0" inputmode="decimal" placeholder="Dose, e.g. 0.15" autocomplete="off">
+            <select id="d-pressor-unit">
+              <option value="">— unit —</option>
+              <option>mcg/kg/min</option>
+              <option>mcg/min</option>
+              <option>mg/min</option>
+              <option>units/min</option>
+              <option>units/hr</option>
+              <option>mcg/kg/hr</option>
+              <option>mg/hr</option>
+              <option value="other">Other — type it in</option>
+            </select>
+            <input type="text" id="d-pressor-unit-other" class="hidden" placeholder="Other unit, e.g. mL/hr" autocomplete="off">
+            <button type="button" class="btn-secondary" id="d-pressor-add">Add</button>
+          </div>
+          <ul class="pressor-list" id="d-pressor-list"></ul>
+        </div>
+        <div><label for="d-rx">Fluids / other meds (free text)</label><textarea id="d-rx" rows="2" placeholder="e.g. LR 500 mL challenge given; hydrocortisone 50 mg q6h"></textarea></div>
       </div>
 
       <div class="card">
@@ -376,7 +482,9 @@
         <p class="dash-note" style="margin-top:12px">Possible effects per the guide — not predictions. Where the guide does not state an effect, it says so.</p>
       </div>
 
-      <button class="btn-primary btn-block" id="send-to-novi-btn">Send to Novi</button>
+      <div class="send-novi-row">
+        <button class="btn-primary btn-novi" id="send-to-novi-btn"><img src="/static/novi-cat.webp" alt="Novi">Send to Novi</button>
+      </div>
       <p class="dash-note">Compiles the profile and vitals above into case text and sends it through the normal chat, so Novi reasons over it with the 20 rules and the guide.</p>
       <div class="disclaimer"><b>Recommendation language only.</b> This dashboard never writes orders. Discuss every suggested step with the AOC or medical director before acting.</div>
     </div>
@@ -443,11 +551,22 @@ function setMode(m) {
 
 $('auth-toggle').addEventListener('click', () => setMode(mode === 'signup' ? 'signin' : 'signup'));
 
+$('auth-show-pw').addEventListener('click', () => {
+  const showing = $('auth-password').type === 'text';
+  $('auth-password').type = showing ? 'password' : 'text';
+  $('auth-password2').type = showing ? 'password' : 'text';
+  $('auth-show-pw').textContent = showing ? 'Show password' : 'Hide password';
+});
+
 $('auth-submit').addEventListener('click', async () => {
   const email = $('auth-email').value.trim();
   const password = $('auth-password').value;
   const seatCode = $('auth-seat').value.trim();
   $('auth-error').textContent = '';
+  if (mode === 'signup' && password !== $('auth-password2').value) {
+    $('auth-error').textContent = "Passwords don't match — type them again.";
+    return;
+  }
   $('auth-submit').disabled = true;
   try {
     const path = mode === 'signup' ? '/api/signup' : '/api/signin';
@@ -615,7 +734,7 @@ async function loadSampleCases() {
    Pure front-end. Every threshold comes from the Donor Management Guide;
    nothing here is a dose, an order, or a number invented by the page.
    PBW = IBW (Devine) for vent settings. */
-const DASH_FIELDS = ['d-age','d-sex','d-height','d-weight','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-rx'];
+const DASH_FIELDS = ['d-age','d-sex','d-height','d-weight','d-admit','d-admit-other','d-pmh-other','d-art-sbp','d-art-dbp','d-cuff-sbp','d-cuff-dbp','d-map-source','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-rx'];
 const DASH_CHECKS = ['d-svv-vent','d-svv-tv','d-svv-rhythm','d-svv-spont','d-svv-chest'];
 const DASH_KEY = 'dm_dashboard_v1';
 const SVV_CHECKS = [
@@ -626,6 +745,77 @@ const SVV_CHECKS = [
   {id:'d-svv-chest', label:'closed chest'}
 ];
 let lastEval = {heart:null, lungs:null, kidneys:null, liver:null, electrolytes:null};
+
+/* PMH — one-tap chips, so the history takes seconds, not typing.
+   "None known" clears the rest; tapping anything else clears it. */
+const DASH_PMH_KEY = DASH_KEY + '_pmh';
+let pmh = [];
+function renderPmhChips() {
+  document.querySelectorAll('#d-pmh-chips .pmh-chip').forEach(btn => {
+    btn.classList.toggle('on', pmh.includes(btn.dataset.pmh));
+  });
+}
+
+/* Pressors / inotropes — structured list so the case sent to Novi names
+   the drug (brand + generic) and dose. Saved with the dashboard. */
+const DASH_PRESSORS_KEY = DASH_KEY + '_pressors';
+let pressors = [];
+function trimNum(n) { return String(+Number(n).toFixed(4)); }
+function pressorDoseText(p) {
+  if (p.dose) return p.dose; // legacy free-text entries
+  if (p.amount === null || p.amount === undefined) return null;
+  return trimNum(p.amount) + (p.unit ? ' ' + p.unit : ' (unit not entered)');
+}
+/* Absolute rate for weight-based units, once weight is known — a real
+   calculation, e.g. 0.15 mcg/kg/min at 80 kg = 12 mcg/min. */
+function pressorAbsolute(p, w) {
+  if (p.amount === null || p.amount === undefined || w === null || w <= 0) return null;
+  if (p.unit === 'mcg/kg/min') return trimNum(p.amount * w) + ' mcg/min at ' + trimNum(w) + ' kg';
+  if (p.unit === 'mcg/kg/hr') return trimNum(p.amount * w) + ' mcg/hr at ' + trimNum(w) + ' kg';
+  return null;
+}
+function renderPressors() {
+  const ul = $('d-pressor-list');
+  ul.innerHTML = '';
+  const w = profile().w;
+  pressors.forEach((p, i) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    let t = p.name;
+    const dose = pressorDoseText(p);
+    if (dose) t += ' — ' + dose;
+    const abs = pressorAbsolute(p, w);
+    if (abs) t += ' (= ' + abs + ')';
+    span.textContent = t;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '×';
+    btn.setAttribute('aria-label', 'Remove ' + p.name);
+    btn.addEventListener('click', () => { pressors.splice(i, 1); updateDashboard(); });
+    li.appendChild(span); li.appendChild(btn);
+    ul.appendChild(li);
+  });
+}
+function addPressor() {
+  const sel = $('d-pressor-select');
+  let name = sel.value;
+  if (name === 'other') name = $('d-pressor-other').value.trim();
+  if (!name) return;
+  const amtRaw = $('d-pressor-amount').value.trim();
+  const amount = amtRaw === '' ? null : parseFloat(amtRaw);
+  let unit = $('d-pressor-unit').value;
+  if (unit === 'other') unit = $('d-pressor-unit-other').value.trim();
+  if (unit === '') unit = null;
+  pressors.push({name, amount: (amount !== null && Number.isFinite(amount)) ? amount : null, unit});
+  sel.value = '';
+  $('d-pressor-other').value = '';
+  $('d-pressor-other').classList.add('hidden');
+  $('d-pressor-amount').value = '';
+  $('d-pressor-unit').value = '';
+  $('d-pressor-unit-other').value = '';
+  $('d-pressor-unit-other').classList.add('hidden');
+  updateDashboard();
+}
 
 function dnum(id) { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : null; }
 function dval(id) { const v = $(id).value.trim(); return v === '' ? null : v; }
@@ -643,11 +833,40 @@ function profile() {
     tvLo: ibw !== null ? 6 * ibw : null, tvHi: ibw !== null ? 8 * ibw : null};
 }
 
+/* MAP comes from the blood pressure the clinician trusts most.
+   Art line is the default source; cuff or a direct monitor MAP can be
+   chosen instead. MAP = (SBP + 2 x DBP) / 3. If the chosen source has
+   no values, the next available source is used. */
+function mapFromBp(sbp, dbp) { return (sbp !== null && dbp !== null) ? (sbp + 2 * dbp) / 3 : null; }
+function resolveMap(artSbp, artDbp, cuffSbp, cuffDbp, mapDirect, src) {
+  const art = mapFromBp(artSbp, artDbp), cuff = mapFromBp(cuffSbp, cuffDbp);
+  let map = null, used = null;
+  if (src === 'cuff') {
+    if (cuff !== null) { map = cuff; used = 'cuff'; }
+    else if (art !== null) { map = art; used = 'art line'; }
+    else if (mapDirect !== null) { map = mapDirect; used = 'direct'; }
+  } else if (src === 'direct') {
+    if (mapDirect !== null) { map = mapDirect; used = 'direct'; }
+    else if (art !== null) { map = art; used = 'art line'; }
+    else if (cuff !== null) { map = cuff; used = 'cuff'; }
+  } else {
+    if (art !== null) { map = art; used = 'art line'; }
+    else if (cuff !== null) { map = cuff; used = 'cuff'; }
+    else if (mapDirect !== null) { map = mapDirect; used = 'direct'; }
+  }
+  return {map, used};
+}
+
 function readVitals() {
   const fio2raw = dnum('d-fio2');
   const fio2 = fio2raw === null ? null : (fio2raw > 1 ? fio2raw / 100 : fio2raw);
+  const resolved = resolveMap(dnum('d-art-sbp'), dnum('d-art-dbp'), dnum('d-cuff-sbp'), dnum('d-cuff-dbp'), dnum('d-map'), dval('d-map-source') || 'art');
   return {
-    map: dnum('d-map'), cvp: dnum('d-cvp'), svv: dnum('d-svv'), hr: dnum('d-hr'),
+    map: resolved.map, mapUsed: resolved.used,
+    artSbp: dnum('d-art-sbp'), artDbp: dnum('d-art-dbp'),
+    cuffSbp: dnum('d-cuff-sbp'), cuffDbp: dnum('d-cuff-dbp'),
+    mapDirect: dnum('d-map'),
+    cvp: dnum('d-cvp'), svv: dnum('d-svv'), hr: dnum('d-hr'),
     spo2: dnum('d-spo2'), uo: dnum('d-uo'), lvef: dnum('d-lvef'), sf: dnum('d-sf'), pao2: dnum('d-pao2'),
     fio2raw, fio2, peep: dnum('d-peep'), tv: dnum('d-tv'), ph: dnum('d-ph'),
     paco2: dnum('d-paco2'), na: dnum('d-na'), k: dnum('d-k'),
@@ -662,10 +881,10 @@ function evalHeart(v) {
   const lines = [], hints = []; let entered = 0, bad = false;
   if (v.map !== null) {
     entered++;
-    if (v.map >= 60 && v.map <= 110) lines.push('MAP ' + dfmt(v.map, 0) + ' mmHg — in DMG range 60–110 <span class="cite">(A3)</span>');
+    if (v.map >= 60 && v.map <= 110) lines.push('MAP ' + dfmt(v.map, 0) + ' mmHg' + (v.mapUsed ? ' (' + v.mapUsed + ')' : '') + ' — in DMG range 60–110 <span class="cite">(A3)</span>');
     else {
       bad = true;
-      lines.push('MAP ' + dfmt(v.map, 0) + ' mmHg — outside DMG range 60–110 <span class="cite">(A3)</span>');
+      lines.push('MAP ' + dfmt(v.map, 0) + ' mmHg' + (v.mapUsed ? ' (' + v.mapUsed + ')' : '') + ' — outside DMG range 60–110 <span class="cite">(A3)</span>');
       hints.push(v.map < 60
         ? 'MAP below 60: classify first (§2) — preload → fluids; afterload → vasopressor; contractility → inotrope. Never start a pressor on an empty tank.'
         : 'Hypertension after brain death is usually self-limiting — do not treat as a rule. Treat only if sustained after declaration, short-acting agent only, keep MAP above 65–70. (§6)');
@@ -837,6 +1056,7 @@ function renderOrgan(id, result) {
 function frameworkRead(v, p) {
   if (p.age !== null && p.age < 18) return '<b>Pediatric donor.</b> Adult DMG targets do not apply. Hypotension by PALS: SBP below 70 + (2 × age) for ages 1–10; MAP 5th percentile 40 + (1.5 × age). Ask the AOC / medical director for the local pediatric targets. (§12)';
   const parts = [];
+  if (pressors.length) parts.push('<b>On ' + pressors.length + ' drip' + (pressors.length > 1 ? 's' : '') + ':</b> ' + esc(pressors.map(p => { const d = pressorDoseText(p); return p.name + (d ? ' ' + d : ''); }).join('; ')) + '.');
   if (v.map !== null && v.map < 60) {
     const svvValid = svvFailed().length === 0;
     if ((v.cvp !== null && v.cvp < 4) || (svvValid && v.svv !== null && v.svv > 13)) parts.push('<b>Looks like preload — the tank may be empty.</b> Fluids first; never start a pressor on an empty tank. (§2, §3)');
@@ -870,6 +1090,7 @@ function updateDashboard() {
   const uoKg = (v.uo !== null && p.w !== null && p.w > 0) ? v.uo / p.w : null;
   const pf = (v.pao2 !== null && v.fio2 !== null && v.fio2 > 0) ? v.pao2 / v.fio2 : null;
   const tvKg = (v.tv !== null && p.pbw !== null && p.pbw > 0) ? v.tv / p.pbw : null;
+  $('d-map-resolved').textContent = v.map !== null ? dfmt(v.map, 0) + ' mmHg' + (v.mapUsed ? ' (' + v.mapUsed + ')' : '') : '—';
   $('d-uo-kg').textContent = uoKg !== null ? dfmt(uoKg, 2) + ' mL/kg/h' : '—';
   $('d-pf-auto').textContent = pf !== null ? dfmt(pf, 0) : '—';
   $('d-tv-kg').textContent = tvKg !== null ? dfmt(tvKg, 1) + ' mL/kg PBW' : '—';
@@ -879,6 +1100,7 @@ function updateDashboard() {
   const mon = (id, val, unit) => { const el = $(id); el.textContent = val === null ? '—' : val + (unit || ''); el.classList.toggle('dim', val === null); };
   mon('d-mon-hr', v.hr !== null ? dfmt(v.hr, 0) : null, ' bpm');
   mon('d-mon-map', v.map !== null ? dfmt(v.map, 0) : null, ' mmHg');
+  $('d-mon-map-label').textContent = v.mapUsed ? 'MAP · ' + v.mapUsed : 'MAP';
   mon('d-mon-spo2', v.spo2 !== null ? dfmt(v.spo2, 0) : null, '%');
   mon('d-mon-cvp', v.cvp !== null ? dfmt(v.cvp, 0) : null, ' mmHg');
   mon('d-mon-peep', v.peep !== null ? dfmt(v.peep, 0) : null, ' cmH₂O');
@@ -921,6 +1143,7 @@ function updateDashboard() {
   renderOrgan('d-organ-liver', lastEval.liver);
   renderOrgan('d-organ-electrolytes', lastEval.electrolytes);
 
+  renderPressors();
   $('d-framework').innerHTML = frameworkRead(v, p);
   saveDash();
 }
@@ -934,6 +1157,12 @@ function buildCaseText() {
   if (p.h !== null) donorBits.push(dfmt(p.h, 0) + ' cm');
   if (p.w !== null) donorBits.push(dfmt(p.w, 0) + ' kg');
   lines.push('Donor: ' + (donorBits.length ? donorBits.join(', ') : '—') + '.');
+  const admit = dval('d-admit') === 'other' ? dval('d-admit-other') : dval('d-admit');
+  if (admit) lines.push('Admission reason: ' + admit + '.');
+  const pmhBits = [...pmh];
+  const pmhOther = dval('d-pmh-other');
+  if (pmhOther) pmhBits.push(pmhOther);
+  if (pmhBits.length) lines.push('PMH: ' + pmhBits.join(', ') + '.');
   const der = [];
   if (p.ibw !== null) der.push('IBW (Devine) ' + dfmt(p.ibw, 1) + ' kg');
   if (p.pbw !== null) der.push('PBW ' + dfmt(p.pbw, 1) + ' kg');
@@ -945,7 +1174,11 @@ function buildCaseText() {
   const pf = (v.pao2 !== null && v.fio2 !== null && v.fio2 > 0) ? v.pao2 / v.fio2 : null;
   const tvKg = (v.tv !== null && p.pbw !== null && p.pbw > 0) ? v.tv / p.pbw : null;
   const vit = [];
-  if (v.map !== null) vit.push('MAP ' + dfmt(v.map, 0) + ' mmHg');
+  if (v.artSbp !== null && v.artDbp !== null) vit.push('Art line BP ' + dfmt(v.artSbp, 0) + '/' + dfmt(v.artDbp, 0) + ' mmHg (MAP ' + dfmt(mapFromBp(v.artSbp, v.artDbp), 0) + ')');
+  else if (v.artSbp !== null || v.artDbp !== null) vit.push('Art line BP incomplete — SBP ' + dfmt(v.artSbp, 0) + ', DBP ' + dfmt(v.artDbp, 0));
+  if (v.cuffSbp !== null && v.cuffDbp !== null) vit.push('Cuff BP ' + dfmt(v.cuffSbp, 0) + '/' + dfmt(v.cuffDbp, 0) + ' mmHg (MAP ' + dfmt(mapFromBp(v.cuffSbp, v.cuffDbp), 0) + ')');
+  else if (v.cuffSbp !== null || v.cuffDbp !== null) vit.push('Cuff BP incomplete — SBP ' + dfmt(v.cuffSbp, 0) + ', DBP ' + dfmt(v.cuffDbp, 0));
+  if (v.map !== null) vit.push('MAP ' + dfmt(v.map, 0) + ' mmHg' + (v.mapUsed ? ' (from ' + v.mapUsed + ')' : ''));
   if (v.cvp !== null) vit.push('CVP ' + dfmt(v.cvp, 0) + ' mmHg');
   if (v.hr !== null) vit.push('HR ' + dfmt(v.hr, 0) + ' bpm');
   if (v.spo2 !== null) vit.push('SpO2 ' + dfmt(v.spo2, 0) + '%');
@@ -964,7 +1197,8 @@ function buildCaseText() {
   if (v.lactate !== null) vit.push('Lactate ' + dfmt(v.lactate, 1) + ' mmol/L');
   if (v.glucose !== null) vit.push('Glucose ' + dfmt(v.glucose, 0) + ' mg/dL');
   if (v.svv !== null) vit.push('SVV ' + dfmt(v.svv, 0) + '%' + (svvFailed().length ? ' — NOT VALID (' + svvFailed().map(f => f.label).join('; ') + ') — do not use for fluids' : ' — validity conditions met'));
-  if (v.rx) vit.push('Current pressors/fluids: ' + v.rx);
+  if (pressors.length) vit.push('Drips: ' + pressors.map(p => { const d = pressorDoseText(p); return p.name + (d ? ' ' + d : ''); }).join('; '));
+  if (v.rx) vit.push('Fluids/other meds: ' + v.rx);
   if (vit.length) { lines.push('Vitals/labs entered:'); vit.forEach(x => lines.push('- ' + x)); }
   const board = ['Heart — ' + lastEval.heart.status, 'Lungs — ' + lastEval.lungs.status, 'Kidneys — ' + lastEval.kidneys.status, 'Liver — ' + (lastEval.liver.note || lastEval.liver.status), 'Electrolytes — ' + lastEval.electrolytes.status];
   lines.push('Organ board: ' + board.join('; ') + '.');
@@ -978,6 +1212,8 @@ function saveDash() {
     DASH_FIELDS.forEach(id => { data[id] = $(id).value; });
     DASH_CHECKS.forEach(id => { data[id] = $(id).checked; });
     localStorage.setItem(DASH_KEY, JSON.stringify(data));
+    localStorage.setItem(DASH_PRESSORS_KEY, JSON.stringify(pressors));
+    localStorage.setItem(DASH_PMH_KEY, JSON.stringify(pmh));
   } catch (e) {}
 }
 function loadDash() {
@@ -987,11 +1223,21 @@ function loadDash() {
     const data = JSON.parse(raw);
     DASH_FIELDS.forEach(id => { if (data[id] !== undefined) $(id).value = data[id]; });
     DASH_CHECKS.forEach(id => { if (data[id] !== undefined) $(id).checked = !!data[id]; });
+    const rawP = localStorage.getItem(DASH_PRESSORS_KEY);
+    if (rawP) { try { pressors = JSON.parse(rawP) || []; } catch (e) { pressors = []; } }
+    renderPressors();
+    const rawM = localStorage.getItem(DASH_PMH_KEY);
+    if (rawM) { try { pmh = JSON.parse(rawM) || []; } catch (e) { pmh = []; } }
+    renderPmhChips();
   } catch (e) {}
 }
 function resetDash() {
   try { localStorage.removeItem(DASH_KEY); } catch (e) {}
   DASH_FIELDS.forEach(id => { $(id).value = ''; });
+  $('d-map-source').value = 'art';
+  $('d-admit-other').classList.add('hidden');
+  pressors = []; renderPressors();
+  pmh = []; renderPmhChips();
   DASH_CHECKS.forEach(id => { $(id).checked = false; });
   updateDashboard();
 }
@@ -1000,6 +1246,29 @@ DASH_FIELDS.forEach(id => {
   $(id).addEventListener('input', updateDashboard);
   $(id).addEventListener('change', updateDashboard);
 });
+$('d-pressor-select').addEventListener('change', () => {
+  $('d-pressor-other').classList.toggle('hidden', $('d-pressor-select').value !== 'other');
+});
+$('d-admit').addEventListener('change', () => {
+  $('d-admit-other').classList.toggle('hidden', $('d-admit').value !== 'other');
+});
+$('d-pmh-chips').addEventListener('click', (e) => {
+  const btn = e.target.closest('.pmh-chip');
+  if (!btn) return;
+  const item = btn.dataset.pmh;
+  if (item === 'None known') {
+    pmh = pmh.includes('None known') ? [] : ['None known'];
+  } else {
+    pmh = pmh.filter(x => x !== 'None known');
+    pmh = pmh.includes(item) ? pmh.filter(x => x !== item) : [...pmh, item];
+  }
+  renderPmhChips(); saveDash();
+});
+$('d-pressor-unit').addEventListener('change', () => {
+  $('d-pressor-unit-other').classList.toggle('hidden', $('d-pressor-unit').value !== 'other');
+});
+$('d-pressor-add').addEventListener('click', addPressor);
+$('d-pressor-amount').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPressor(); } });
 DASH_CHECKS.forEach(id => $(id).addEventListener('change', updateDashboard));
 $('send-to-novi-btn').addEventListener('click', () => {
   $('chat-input').value = buildCaseText();

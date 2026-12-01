@@ -141,6 +141,34 @@
   .peds-note{background:#fdf6ee;border:1px solid #e8cfae;border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 12px;color:#5c4a2a}
   .dash-note{font-size:13px;color:var(--muted)}
   .hidden{display:none !important}
+  /* Mockup port — answer first, boxed groups, quiet board */
+  .answer-card{border:2px solid var(--navy);background:#fff}
+  .answer-card .framework{font-size:17px;line-height:1.5}
+  .vital-group{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;margin:0 0 14px}
+  .vital-group h4{margin:0 0 10px;color:var(--navy);font-size:15px}
+  .vital-group .dash-grid{margin:0}
+  details.collapse{margin:10px 0 0}
+  details.collapse summary{cursor:pointer;color:var(--navy);font-weight:600;font-size:14px}
+  details.collapse .formula{margin-top:8px}
+  .organ{cursor:pointer}
+  .organ .organ-summary{font-size:12.5px;text-align:left;margin:8px 0 0;color:var(--ink)}
+  .organ .organ-detail{margin:10px 0 0}
+  .organ img.organ-img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+  .novi-send{display:flex;align-items:flex-end;justify-content:flex-end;gap:14px;margin:18px 0 6px}
+  .novi-standalone{width:120px;height:120px;border-radius:16px;object-fit:cover;box-shadow:0 4px 14px rgba(22,35,61,.25)}
+  .novi-bubble{position:relative;background:var(--orange);color:#fff;border:none;border-radius:24px;padding:16px 24px;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(198,90,46,.35)}
+  .novi-bubble::before,.novi-bubble::after{content:"";position:absolute;background:var(--orange);border-radius:50%}
+  .novi-bubble::before{width:14px;height:14px;left:-22px;bottom:14px}
+  .novi-bubble::after{width:8px;height:8px;left:-34px;bottom:6px}
+  @media (max-width:640px){.novi-standalone{width:96px;height:96px}.novi-bubble{font-size:16px;padding:12px 18px}}
+  .mon-value.warn{color:#e8a13c}
+  .photo-modal{position:fixed;inset:0;background:rgba(16,29,46,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .photo-modal .photo-card{background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+  .photo-modal h3{margin-top:0}
+  .photo-row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+  .photo-row input[type=text]{flex:1;min-width:0}
+  .photo-row.less-certain{border-color:#e8cfae;background:#fdf6ee}
+  .photo-tag{font-size:12px;font-weight:700;color:#8a6d1b;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -200,6 +228,10 @@
       <h2>Donor Dashboard</h2>
       <p class="muted">Structured donor data. Everything here is recommendation language only — this tool never writes orders. Values are the ones you enter; nothing is monitored live.</p>
 
+      <div class="card answer-card">
+        <div class="framework" id="d-framework">Enter MAP and CVP to classify the problem: preload, afterload, or contractility. (Guide §2)</div>
+      </div>
+
       <div class="card">
         <h3>Donor profile</h3>
         <div class="dash-grid">
@@ -237,13 +269,14 @@
             <button type="button" class="pmh-chip" data-pmh="Coronary artery disease">Coronary artery disease</button>
             <button type="button" class="pmh-chip" data-pmh="Heart failure">Heart failure</button>
             <button type="button" class="pmh-chip" data-pmh="Atrial fibrillation">Atrial fibrillation</button>
-            <button type="button" class="pmh-chip" data-pmh="Stroke / TIA">Stroke / TIA</button>
+            <span id="d-pmh-more" class="hidden"><button type="button" class="pmh-chip" data-pmh="Stroke / TIA">Stroke / TIA</button>
             <button type="button" class="pmh-chip" data-pmh="Cancer">Cancer</button>
             <button type="button" class="pmh-chip" data-pmh="Smoking">Smoking</button>
             <button type="button" class="pmh-chip" data-pmh="Alcohol use">Alcohol use</button>
             <button type="button" class="pmh-chip" data-pmh="IV drug use">IV drug use</button>
             <button type="button" class="pmh-chip" data-pmh="Hepatitis">Hepatitis</button>
-            <button type="button" class="pmh-chip" data-pmh="Seizures">Seizures</button>
+            <button type="button" class="pmh-chip" data-pmh="Seizures">Seizures</button></span>
+            <button type="button" class="btn-ghost" id="d-pmh-more-btn" style="padding:6px 10px">More ▾</button>
             <button type="button" class="pmh-chip" data-pmh="None known">None known</button>
           </div>
           <input type="text" id="d-pmh-other" placeholder="Other PMH, e.g. lupus, sickle cell" autocomplete="off">
@@ -256,7 +289,9 @@
             <span>BSA (Mosteller): <b id="d-bsa">—</b></span>
             <span>Lung-protective TV range: <b id="d-tvrange">—</b></span>
           </div>
+          <details class="collapse"><summary>How is this calculated?</summary>
           <div class="formula">IBW (Devine): men 50 + 2.3 × (height″ − 60); women 45.5 + 2.3 × (height″ − 60). PBW = IBW, used for vent settings. BMI = kg ÷ (m)². BSA (Mosteller) = √(cm × kg ÷ 3600). TV range = 6–8 mL/kg × PBW.</div>
+          </details>
         </div>
       </div>
 
@@ -287,6 +322,9 @@
 
       <div class="card">
         <h3>Vitals, labs &amp; vent</h3>
+        <div style="margin:0 0 14px"><button type="button" class="btn-secondary" id="d-photo-btn">📷 Take a photo</button> <span class="dash-note">Snap the monitor or drip labels — check each number before it fills in.</span></div>
+        <input type="file" id="d-photo-input" accept="image/*" capture="environment" class="hidden">
+        <div class="vital-group"><h4>Blood pressure &amp; heart</h4>
         <div class="dash-grid">
           <div><label for="d-art-sbp">Art line SBP (mmHg)</label><input type="number" id="d-art-sbp" step="1" inputmode="numeric" placeholder="e.g. 98"></div>
           <div><label for="d-art-dbp">Art line DBP (mmHg)</label><input type="number" id="d-art-dbp" step="1" inputmode="numeric" placeholder="e.g. 52"></div>
@@ -296,21 +334,27 @@
           <div><label for="d-map">MAP (mmHg) — direct</label><input type="number" id="d-map" step="1" inputmode="numeric" placeholder="e.g. 58"></div>
           <div><label for="d-cvp">CVP (mmHg)</label><input type="number" id="d-cvp" step="0.5" inputmode="decimal" placeholder="e.g. 3"></div>
           <div><label for="d-hr">Heart rate (bpm)</label><input type="number" id="d-hr" step="1" inputmode="numeric" placeholder="e.g. 112"></div>
-          <div><label for="d-spo2">SpO₂ (%)</label><input type="number" id="d-spo2" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 97"></div>
-          <div><label for="d-uo">Urine output (mL/hr)</label><input type="number" id="d-uo" min="0" step="1" inputmode="numeric" placeholder="e.g. 24"></div>
           <div><label for="d-lvef">LVEF (%) — echo</label><input type="number" id="d-lvef" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 55"></div>
           <div><label for="d-sf">Shortening fraction (%) — echo</label><input type="number" id="d-sf" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 32"></div>
+        </div></div>
+        <div class="vital-group"><h4>Lungs &amp; vent</h4>
+        <div class="dash-grid">
+          <div><label for="d-spo2">SpO₂ (%)</label><input type="number" id="d-spo2" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 97"></div>
           <div><label for="d-pao2">PaO₂ (mmHg)</label><input type="number" id="d-pao2" step="1" inputmode="numeric" placeholder="e.g. 120"></div>
           <div><label for="d-fio2">FiO₂ (% or fraction)</label><input type="number" id="d-fio2" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 40 or 0.40"></div>
           <div><label for="d-peep">PEEP (cm H₂O)</label><input type="number" id="d-peep" step="1" inputmode="numeric" placeholder="e.g. 8"></div>
           <div><label for="d-tv">Tidal volume (mL)</label><input type="number" id="d-tv" step="10" inputmode="numeric" placeholder="e.g. 500"></div>
-          <div><label for="d-ph">pH</label><input type="number" id="d-ph" step="0.01" inputmode="decimal" placeholder="e.g. 7.38"></div>
           <div><label for="d-paco2">PaCO₂ (mmHg)</label><input type="number" id="d-paco2" step="1" inputmode="numeric" placeholder="e.g. 40"></div>
+        </div></div>
+        <div class="vital-group"><h4>Labs</h4>
+        <div class="dash-grid">
+          <div><label for="d-uo">Urine output (mL/hr)</label><input type="number" id="d-uo" min="0" step="1" inputmode="numeric" placeholder="e.g. 24"></div>
+          <div><label for="d-ph">pH</label><input type="number" id="d-ph" step="0.01" inputmode="decimal" placeholder="e.g. 7.38"></div>
           <div><label for="d-na">Sodium (mEq/L)</label><input type="number" id="d-na" step="1" inputmode="numeric" placeholder="e.g. 150"></div>
           <div><label for="d-k">Potassium (mEq/L)</label><input type="number" id="d-k" step="0.1" inputmode="decimal" placeholder="e.g. 4.1"></div>
           <div><label for="d-lactate">Lactate (mmol/L)</label><input type="number" id="d-lactate" step="0.1" inputmode="decimal" placeholder="e.g. 2.8"></div>
           <div><label for="d-glucose">Glucose (mg/dL)</label><input type="number" id="d-glucose" step="1" inputmode="numeric" placeholder="e.g. 140"></div>
-        </div>
+        </div></div>
         <div class="computed">
           <div class="computed-row">
             <span>MAP: <b id="d-map-resolved">—</b></span>
@@ -318,11 +362,15 @@
             <span>P:F ratio: <b id="d-pf-auto">—</b></span>
             <span>Tidal volume: <b id="d-tv-kg">—</b></span>
           </div>
+          <details class="collapse"><summary>How is this calculated?</summary>
           <div class="formula">MAP = (SBP + 2 × DBP) ÷ 3. Urine output mL/kg/h = mL/h ÷ weight kg. P:F = PaO₂ ÷ FiO₂ (as a fraction). Tidal volume mL/kg PBW = mL ÷ PBW.</div>
+          </details>
         </div>
         <div class="svv-box" id="d-svv-box">
           <b>SVV validity — FloTrac (Guide §5, A22)</b>
+          <details class="collapse"><summary>Why SVV is usually unreliable</summary>
           <p class="dash-note">SVV / PPV are valid only when <b>all</b> of these hold. Donor ventilation is usually lung-protective (TV 6–8 mL/kg), which is below the ≥8 mL/kg that makes SVV valid — in most donors the SVV number is unreliable. §5 also requires normal chest-wall and lung compliance and no right-ventricular failure.</p>
+          </details>
           <div class="svv-checks">
             <label><input type="checkbox" id="d-svv-vent"> Controlled (passive) mechanical ventilation</label>
             <label><input type="checkbox" id="d-svv-tv"> Tidal volume ≥8 mL/kg PBW <span id="d-svv-tv-note" class="dash-note"></span></label>
@@ -393,7 +441,7 @@
             <ul class="organ-lines"></ul>
           </div>
           <div class="organ nodata" id="d-organ-liver">
-            <div class="organ-icon"><svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liver"><path d="M5 26c0-9 9-16 20-16h13c1 0 2 1 2 2 0 11-9 20-21 20H8c-2 0-3-2-3-6z" fill="#8a4b3a"/></svg></div>
+            <div class="organ-icon"><img src="/static/liver.webp" alt="Liver" class="organ-img"></div>
             <div class="organ-name">Liver</div>
             <div class="organ-status">No data</div>
             <ul class="organ-lines"></ul>
@@ -410,7 +458,7 @@
 
       <div class="card">
         <h3>What-if — possible effects per the guide</h3>
-        <div class="framework" id="d-framework">Enter MAP and CVP to classify the problem: preload, afterload, or contractility. (Guide §2)</div>
+        <details class="collapse"><summary>What if I change something?</summary>
         <div class="whatif-grid">
           <div class="whatif">
             <h4>Start / increase a pressor</h4>
@@ -447,13 +495,40 @@
             </ul>
           </div>
         </div>
+        </details>
         <p class="dash-note" style="margin-top:12px">Possible effects per the guide — not predictions. Where the guide does not state an effect, it says so.</p>
       </div>
 
-      <div class="send-novi-row">
-        <button class="btn-primary btn-novi" id="send-to-novi-btn"><img src="/static/novi-cat.webp" alt="Novi">Send to Novi</button>
+      <div class="novi-send">
+        <img src="/static/novi-cat.webp" alt="Novi the cat" class="novi-standalone">
+        <button class="novi-bubble" id="send-to-novi-btn">Send to Novi</button>
       </div>
       <p class="dash-note">Compiles the profile and vitals above into case text and sends it through the normal chat, so Novi reasons over it with the 20 rules and the guide.</p>
+      <div class="photo-modal hidden" id="d-photo-modal">
+        <div class="photo-card">
+          <h3>Take a photo</h3>
+          <div id="d-photo-step1">
+            <p class="dash-note">Snap the bedside monitor or the drip labels. The photo is sent to Novi to read — nothing is filled in until you check each number.</p>
+            <img id="d-photo-preview" class="hidden" alt="Photo preview" style="width:100%;height:auto;border-radius:8px;margin:8px 0">
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button type="button" class="btn-primary" id="d-photo-pick">Take or choose a photo</button>
+              <button type="button" class="btn-ghost" id="d-photo-cancel">Cancel</button>
+            </div>
+          </div>
+          <div id="d-photo-step2" class="hidden">
+            <p><b>Reading the photo…</b></p>
+            <p class="dash-note" id="d-photo-status">Sending the photo to Novi.</p>
+          </div>
+          <div id="d-photo-step3" class="hidden">
+            <p><b>Check each number before it fills in.</b> Only the ones you tick will be used. Untick anything that looks wrong — you can fix the value first.</p>
+            <div id="d-photo-results"></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+              <button type="button" class="btn-primary" id="d-photo-apply">Fill in the checked values</button>
+              <button type="button" class="btn-ghost" id="d-photo-close">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="disclaimer"><b>Recommendation language only.</b> This dashboard never writes orders. Discuss every suggested step with the AOC or medical director before acting.</div>
     </div>
 
@@ -1012,13 +1087,24 @@ function evalElectrolytes(v) {
 function renderOrgan(id, result) {
   const el = $(id);
   el.className = 'organ ' + result.cls;
-  el.querySelector('.organ-status').textContent = result.status;
-  el.querySelector('.organ-lines').innerHTML = result.lines.map(l => '<li>' + l + '</li>').join('');
+  el.querySelector('.organ-status').textContent = result.cls === 'ok' ? '✓ In range' : result.status;
+  const strip = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.trim(); };
+  let sum = el.querySelector('.organ-summary');
+  if (!sum) { sum = document.createElement('div'); sum.className = 'organ-summary'; }
+  if (result.cls === 'bad' && result.lines.length) sum.textContent = strip(result.lines[0]);
+  else if (result.cls === 'noguide' && result.note) sum.textContent = result.note;
+  else sum.textContent = '';
+  const ul = el.querySelector('.organ-lines');
+  if (sum.parentNode !== el) el.insertBefore(sum, ul);
+  ul.innerHTML = result.lines.map(l => '<li>' + l + '</li>').join('');
   let hint = el.querySelector('.organ-hint');
   if (result.hints && result.hints.length) {
     if (!hint) { hint = document.createElement('div'); hint.className = 'organ-hint'; el.appendChild(hint); }
     hint.innerHTML = '<b>How to balance:</b><br>' + result.hints.map(esc).join('<br>');
   } else if (hint) hint.remove();
+  const expanded = el.dataset.expanded === '1';
+  ul.classList.toggle('hidden', !expanded);
+  if (hint) hint.classList.toggle('hidden', !expanded);
 }
 
 function frameworkRead(v, p) {
@@ -1078,6 +1164,7 @@ function updateDashboard() {
   mon('d-mon-tv', v.tv !== null ? dfmt(v.tv, 0) : null, ' mL');
   mon('d-mon-fio2', v.fio2 !== null ? Math.round(v.fio2 * 100) : null, '%');
   mon('d-mon-pf', pf !== null ? dfmt(pf, 0) : null, '');
+  $('d-mon-map').classList.toggle('warn', v.map !== null && v.map < 65);
 
   // SVV validity
   const svvBox = $('d-svv-box'), svvRes = $('d-svv-result'), failed = svvFailed();
@@ -1241,6 +1328,131 @@ $('d-pressor-unit').addEventListener('change', () => {
 $('d-pressor-add').addEventListener('click', addPressor);
 $('d-pressor-amount').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPressor(); } });
 DASH_CHECKS.forEach(id => $(id).addEventListener('change', updateDashboard));
+/* ---- Quiet board: tap a tile to expand its details ---- */
+document.querySelector('.organ-board').addEventListener('click', (e) => {
+  const tile = e.target.closest('.organ');
+  if (!tile) return;
+  tile.dataset.expanded = tile.dataset.expanded === '1' ? '0' : '1';
+  const expanded = tile.dataset.expanded === '1';
+  const ul = tile.querySelector('.organ-lines');
+  const hint = tile.querySelector('.organ-hint');
+  if (ul) ul.classList.toggle('hidden', !expanded);
+  if (hint) hint.classList.toggle('hidden', !expanded);
+});
+$('d-pmh-more-btn').addEventListener('click', () => {
+  const more = $('d-pmh-more');
+  more.classList.toggle('hidden');
+  const open = !more.classList.contains('hidden');
+  $('d-pmh-more-btn').textContent = open ? 'Less ▴' : 'More ▾';
+});
+
+/* ---- Photo to fill — snap the monitor or drips, check each number ---- */
+const PHOTO_FIELDS = [
+  {key:'artSbp', field:'d-art-sbp', label:'Art line SBP', unit:'mmHg'},
+  {key:'artDbp', field:'d-art-dbp', label:'Art line DBP', unit:'mmHg'},
+  {key:'cuffSbp', field:'d-cuff-sbp', label:'Cuff SBP', unit:'mmHg'},
+  {key:'cuffDbp', field:'d-cuff-dbp', label:'Cuff DBP', unit:'mmHg'},
+  {key:'map', field:'d-map', label:'MAP', unit:'mmHg'},
+  {key:'hr', field:'d-hr', label:'Heart rate', unit:'bpm'},
+  {key:'spo2', field:'d-spo2', label:'SpO₂', unit:'%'},
+  {key:'cvp', field:'d-cvp', label:'CVP', unit:'mmHg'},
+  {key:'peep', field:'d-peep', label:'PEEP', unit:'cm H₂O'},
+  {key:'tv', field:'d-tv', label:'Tidal volume', unit:'mL'},
+  {key:'fio2', field:'d-fio2', label:'FiO₂', unit:'%'},
+  {key:'pao2', field:'d-pao2', label:'PaO₂', unit:'mmHg'},
+  {key:'paco2', field:'d-paco2', label:'PaCO₂', unit:'mmHg'},
+  {key:'ph', field:'d-ph', label:'pH', unit:''},
+  {key:'na', field:'d-na', label:'Sodium', unit:'mEq/L'},
+  {key:'k', field:'d-k', label:'Potassium', unit:'mEq/L'},
+  {key:'lactate', field:'d-lactate', label:'Lactate', unit:'mmol/L'},
+  {key:'glucose', field:'d-glucose', label:'Glucose', unit:'mg/dL'},
+  {key:'uo', field:'d-uo', label:'Urine output', unit:'mL/hr'},
+  {key:'lvef', field:'d-lvef', label:'LVEF', unit:'%'},
+  {key:'sf', field:'d-sf', label:'Shortening fraction', unit:'%'},
+];
+let photoDataUrl = null;
+let photoRead = null; // {values:{}, drips:[]}
+function photoShow(step) {
+  $('d-photo-modal').classList.remove('hidden');
+  ['d-photo-step1','d-photo-step2','d-photo-step3'].forEach((id, i) => $(id).classList.toggle('hidden', i + 1 !== step));
+}
+function photoHide() { $('d-photo-modal').classList.add('hidden'); }
+$('d-photo-btn').addEventListener('click', () => { photoDataUrl = null; photoRead = null; $('d-photo-preview').classList.add('hidden'); $('d-photo-preview').src = ''; photoShow(1); });
+$('d-photo-cancel').addEventListener('click', photoHide);
+$('d-photo-close').addEventListener('click', photoHide);
+$('d-photo-pick').addEventListener('click', () => $('d-photo-input').click());
+$('d-photo-input').addEventListener('change', () => {
+  const file = $('d-photo-input').files && $('d-photo-input').files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    photoDataUrl = reader.result;
+    const img = $('d-photo-preview');
+    img.src = photoDataUrl; img.classList.remove('hidden');
+    photoShow(2);
+    $('d-photo-status').textContent = 'Sending the photo to Novi.';
+    api('/api/photo-read', {method:'POST', body: JSON.stringify({image: photoDataUrl})}).then(res => {
+      if (!res.body.ok) { $('d-photo-status').textContent = 'Novi could not read that photo: ' + (res.body.error || 'try again.'); return; }
+      photoRead = res.body;
+      buildPhotoResults();
+      photoShow(3);
+    }).catch(() => { $('d-photo-status').textContent = 'Could not reach Novi. Check your connection and try again.'; });
+  };
+  reader.readAsDataURL(file);
+});
+function buildPhotoResults() {
+  const box = $('d-photo-results');
+  box.innerHTML = '';
+  const vals = (photoRead && photoRead.values) || {};
+  PHOTO_FIELDS.forEach(f => {
+    const v = vals[f.key];
+    if (v === null || v === undefined || v === '') return;
+    const row = document.createElement('div');
+    row.className = 'photo-row';
+    const chk = document.createElement('input');
+    chk.type = 'checkbox'; chk.checked = true; chk.dataset.key = f.key;
+    const lab = document.createElement('span');
+    lab.textContent = f.label;
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.value = String(v); inp.dataset.key = f.key; inp.setAttribute('aria-label', f.label + ' value');
+    const unit = document.createElement('span');
+    unit.className = 'dash-note'; unit.textContent = f.unit;
+    row.append(chk, lab, inp, unit);
+    box.appendChild(row);
+  });
+  ((photoRead && photoRead.drips) || []).forEach((d, i) => {
+    const row = document.createElement('div');
+    row.className = 'photo-row less-certain';
+    const chk = document.createElement('input');
+    chk.type = 'checkbox'; chk.checked = false; chk.dataset.drip = String(i);
+    const lab = document.createElement('span');
+    lab.textContent = 'Drip — ' + d.name + (d.amount !== null && d.amount !== undefined ? ' ' + d.amount + ' ' + (d.unit || '') : '');
+    const tag = document.createElement('span');
+    tag.className = 'photo-tag'; tag.textContent = 'Less certain';
+    row.append(chk, lab, tag);
+    box.appendChild(row);
+  });
+  if (!box.children.length) box.innerHTML = '<p class="dash-note">Novi could not read any numbers from that photo. Try a closer, straighter shot of the monitor.</p>';
+}
+$('d-photo-apply').addEventListener('click', () => {
+  const box = $('d-photo-results');
+  box.querySelectorAll('input[type=checkbox][data-key]').forEach(chk => {
+    if (!chk.checked) return;
+    const f = PHOTO_FIELDS.find(x => x.key === chk.dataset.key);
+    const inp = box.querySelector('input[type=text][data-key="' + chk.dataset.key + '"]');
+    if (!f || !inp) return;
+    const el = $(f.field);
+    if (el) { el.value = inp.value.trim(); el.dispatchEvent(new Event('input', {bubbles:true})); }
+  });
+  box.querySelectorAll('input[type=checkbox][data-drip]').forEach(chk => {
+    if (!chk.checked) return;
+    const d = (photoRead.drips || [])[Number(chk.dataset.drip)];
+    if (!d) return;
+    pressors.push({name: d.name, amount: (d.amount === null || d.amount === undefined) ? null : Number(d.amount), unit: d.unit || null});
+  });
+  updateDashboard();
+  photoHide();
+});
 $('send-to-novi-btn').addEventListener('click', () => {
   $('chat-input').value = buildCaseText();
   try { $('chat-input').scrollIntoView({behavior: 'smooth', block: 'center'}); } catch (e) {}

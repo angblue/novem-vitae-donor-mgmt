@@ -736,8 +736,8 @@ function evalLungs(v, p, pf, tvKg) {
   }
   if (v.ph !== null) {
     entered++;
-    if (v.ph >= 7.35 && v.ph <= 7.45) lines.push('pH ' + dfmt(v.ph, 2) + ' — in range 7.35–7.45 <span class="cite">(A6)</span>');
-    else { bad = true; lines.push('pH ' + dfmt(v.ph, 2) + ' — outside 7.35–7.45 <span class="cite">(A6)</span>');
+    if (v.ph >= 7.3 && v.ph <= 7.5) lines.push('pH ' + dfmt(v.ph, 2) + ' — in range 7.3–7.5 <span class="cite">(A3, DMG scorecard)</span>');
+    else { bad = true; lines.push('pH ' + dfmt(v.ph, 2) + ' — outside 7.3–7.5 <span class="cite">(A3, DMG scorecard)</span>');
       hints.push('Repeat the ABG 30 minutes after any ventilator change. (A8)'); }
   }
   if (v.paco2 !== null) {

@@ -263,48 +263,16 @@
       <div class="card">
         <h3>Patient &amp; monitor</h3>
         <div class="patient-monitor">
-          <div class="patient-svg" role="img" aria-label="Schematic drawing of a donor lying in a hospital bed">
-            <svg viewBox="0 0 360 190" xmlns="http://www.w3.org/2000/svg">
-              <!-- floor shadow -->
-              <ellipse cx="180" cy="172" rx="150" ry="8" fill="#e8edf1"/>
-              <!-- IV pole and bag -->
-              <line x1="336" y1="22" x2="336" y2="128" stroke="#5B7A99" stroke-width="4" stroke-linecap="round"/>
-              <line x1="336" y1="22" x2="318" y2="22" stroke="#5B7A99" stroke-width="4" stroke-linecap="round"/>
-              <rect x="308" y="22" width="20" height="34" rx="6" fill="#eaf3f8" stroke="#5B7A99" stroke-width="2"/>
-              <line x1="311" y1="42" x2="325" y2="42" stroke="#5B7A99" stroke-width="2"/>
-              <path d="M318 56 Q318 92 296 104" stroke="#5B7A99" stroke-width="2" stroke-dasharray="3 3" fill="none"/>
-              <!-- bed: headboard, frame, legs -->
-              <rect x="30" y="40" width="10" height="88" rx="4" fill="#5B7A99"/>
-              <rect x="30" y="122" width="300" height="12" rx="6" fill="#16233D"/>
-              <rect x="44" y="134" width="8" height="24" rx="2" fill="#5B7A99"/>
-              <rect x="306" y="134" width="8" height="24" rx="2" fill="#5B7A99"/>
-              <!-- mattress -->
-              <rect x="40" y="106" width="290" height="18" rx="8" fill="#fff" stroke="#d7dee5" stroke-width="2"/>
-              <!-- pillow -->
-              <rect x="50" y="86" width="66" height="22" rx="10" fill="#fff" stroke="#d7dee5" stroke-width="2"/>
-              <path d="M58 97 Q83 93 108 97" stroke="#d7dee5" stroke-width="2" fill="none"/>
-              <!-- head -->
-              <circle cx="83" cy="72" r="16" fill="#f3d3bd" stroke="#16233D" stroke-width="2"/>
-              <path d="M67 71 Q69 55 83 55 Q97 55 99 71 Q93 62 83 62 Q73 62 67 71Z" fill="#16233D"/>
-              <path d="M72 74 Q75 77 78 74" stroke="#16233D" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-              <path d="M86 74 Q89 77 92 74" stroke="#16233D" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-              <path d="M79 82 Q83 84 87 82" stroke="#b98a6a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-              <!-- neck and shoulders -->
-              <path d="M70 88 Q83 84 96 88 L100 102 L66 102 Z" fill="#f3d3bd"/>
-              <!-- blanket over body -->
-              <path d="M100 108 Q110 90 140 88 Q200 82 262 88 Q312 94 326 106 L326 124 L100 124 Z" fill="#7A8B7A"/>
-              <path d="M126 98 Q196 90 282 98" stroke="#67795f" stroke-width="2" fill="none"/>
-              <path d="M124 112 Q196 104 288 112" stroke="#67795f" stroke-width="2" fill="none"/>
-              <!-- arm and hand resting on blanket -->
-              <path d="M112 100 Q150 110 184 106" stroke="#f3d3bd" stroke-width="7" stroke-linecap="round" fill="none"/>
-              <ellipse cx="190" cy="106" rx="9" ry="5" fill="#f3d3bd" transform="rotate(-8 190 106)"/>
-            </svg>
+          <div class="patient-svg" role="img" aria-label="Illustration of a donor lying in a hospital bed">
+            <img src="/static/patient-bed.png" alt="Patient lying in a hospital bed with an IV drip" style="width:100%;height:auto;display:block;border-radius:8px">
           </div>
           <div class="monitor">
             <div class="mon-title"><span>Monitor — entered values</span><span class="tag">Not live</span></div>
             <div class="mon-grid">
               <div class="mon-cell"><div class="mon-label">Heart rate</div><div class="mon-value dim" id="d-mon-hr">—</div></div>
               <div class="mon-cell"><div class="mon-label" id="d-mon-map-label">MAP</div><div class="mon-value dim" id="d-mon-map">—</div></div>
+              <div class="mon-cell"><div class="mon-label">Art line BP</div><div class="mon-value dim" id="d-mon-artbp">—</div></div>
+              <div class="mon-cell"><div class="mon-label">Cuff BP</div><div class="mon-value dim" id="d-mon-cuffbp">—</div></div>
               <div class="mon-cell"><div class="mon-label">SpO₂</div><div class="mon-value dim" id="d-mon-spo2">—</div></div>
               <div class="mon-cell"><div class="mon-label">CVP</div><div class="mon-value dim" id="d-mon-cvp">—</div></div>
               <div class="mon-cell"><div class="mon-label">PEEP</div><div class="mon-value dim" id="d-mon-peep">—</div></div>
@@ -1101,6 +1069,9 @@ function updateDashboard() {
   mon('d-mon-hr', v.hr !== null ? dfmt(v.hr, 0) : null, ' bpm');
   mon('d-mon-map', v.map !== null ? dfmt(v.map, 0) : null, ' mmHg');
   $('d-mon-map-label').textContent = v.mapUsed ? 'MAP · ' + v.mapUsed : 'MAP';
+  const bpText = (sbp, dbp) => (sbp !== null || dbp !== null) ? dfmt(sbp, 0) + '/' + dfmt(dbp, 0) : null;
+  mon('d-mon-artbp', bpText(v.artSbp, v.artDbp), ' mmHg');
+  mon('d-mon-cuffbp', bpText(v.cuffSbp, v.cuffDbp), ' mmHg');
   mon('d-mon-spo2', v.spo2 !== null ? dfmt(v.spo2, 0) : null, '%');
   mon('d-mon-cvp', v.cvp !== null ? dfmt(v.cvp, 0) : null, ' mmHg');
   mon('d-mon-peep', v.peep !== null ? dfmt(v.peep, 0) : null, ' cmH₂O');

@@ -23,7 +23,7 @@ import sqlite3
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -107,6 +107,13 @@ def init_db():
             token TEXT PRIMARY KEY,
             user_id INTEGER,
             created_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS handoffs (
+            code TEXT PRIMARY KEY,
+            payload TEXT,
+            created_at TEXT,
+            expires_at TEXT,
+            claimed_at TEXT NULL
         );
         """
     )
@@ -590,6 +597,101 @@ async def photo_read(request: Request, authorization: str = Header(None)):
             "unit": (str(d.get("unit") or "")[:20] or None),
         })
     return {"ok": True, "values": clean_values, "drips": clean_drips}
+
+
+@app.post("/api/handoff")
+async def create_handoff(request: Request, authorization: str = Header(None)):
+    """Create a one-time handover code for a donor record.
+
+    The oncoming coordinator enters the code on their own signed-in
+    session to import the donor. Codes expire after 24 hours and can
+    only be claimed once. Codes and payloads are never logged.
+    """
+    user = require_active_seat(require_auth(authorization))
+    data = await request.json()
+    donor = data.get("donor")
+    if not isinstance(donor, dict) or not (donor.get("optnId") or "").strip():
+        return JSONResponse(
+            {"ok": False, "error": "A donor record with an OPTN ID is required."}
+        )
+    try:
+        payload = json.dumps(donor)
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Donor record could not be saved."})
+    if len(payload) > 200_000:
+        return JSONResponse({"ok": False, "error": "Donor record is too large."})
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no I, O, 0, 1
+    now = datetime.now(timezone.utc)
+    expires_at = (now + timedelta(hours=24)).isoformat()
+    conn = get_db()
+    try:
+        for _ in range(5):
+            code = "".join(secrets.choice(alphabet) for _ in range(6))
+            if not conn.execute(
+                "SELECT code FROM handoffs WHERE code = ?", (code,)
+            ).fetchone():
+                break
+        else:
+            return JSONResponse(
+                {"ok": False, "error": "Could not create a code. Try again."}
+            )
+        conn.execute(
+            "INSERT INTO handoffs (code, payload, created_at, expires_at) "
+            "VALUES (?, ?, ?, ?)",
+            (code, payload, now.isoformat(), expires_at),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True, "code": code, "expiresAt": expires_at}
+
+
+@app.get("/api/handoff/{code}")
+def claim_handoff(code: str, authorization: str = Header(None)):
+    """Claim a handover code once and receive the donor record."""
+    user = require_active_seat(require_auth(authorization))
+    code = (code or "").strip().upper()
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT * FROM handoffs WHERE code = ?", (code,)
+        ).fetchone()
+        if not row:
+            return JSONResponse(
+                {"ok": False, "error": "Handover code not found."}, status_code=404
+            )
+        if row["claimed_at"] is not None:
+            return JSONResponse(
+                {"ok": False, "error": "That code has already been used."},
+                status_code=410,
+            )
+        try:
+            exp = datetime.fromisoformat(row["expires_at"])
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            expired = datetime.now(timezone.utc) > exp
+        except (ValueError, TypeError):
+            expired = True
+        if expired:
+            return JSONResponse(
+                {"ok": False, "error": "That code has expired (24 hours)."},
+                status_code=410,
+            )
+        try:
+            donor = json.loads(row["payload"])
+        except Exception:
+            return JSONResponse(
+                {"ok": False, "error": "That handover record is unreadable."},
+                status_code=410,
+            )
+        conn.execute(
+            "UPDATE handoffs SET claimed_at = ? WHERE code = ?",
+            (now_iso(), code),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True, "donor": donor}
 
 
 @app.post("/api/admin/issue-code")

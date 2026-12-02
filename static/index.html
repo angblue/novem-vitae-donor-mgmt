@@ -181,32 +181,35 @@
      patient image below it, cropped to the bed so the patient's head
      and blanket stay fully visible. The image file is untouched. */
   .patient-scene{position:relative;flex:1;min-height:380px;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;background:#e9e9e9}
-  .patient-wall{background:#e9e9e9;padding:10px 12px 12px;display:flex;justify-content:center}
-  .patient-wall .whiteboard{position:static;transform:none;width:100%;max-width:460px;margin:0;box-shadow:0 6px 18px rgba(16,29,46,.35)}
+  .patient-wall{background:linear-gradient(#ededed,#e3e3e3);padding:10px 12px 12px;display:flex;justify-content:center}
+  .patient-wall .whiteboard{position:static;transform:none;width:100%;max-width:460px;margin:0}
   .patient-scene img{flex:1;min-height:200px;width:100%;object-fit:cover;object-position:50% 82%;display:block;border-radius:0}
-  /* Inpatient whiteboard — mounted on the wall above the bed. White board
-     with a thicker aluminum frame and a marker tray at the bottom, marker
-     lettering; the band is the donor's blanket color. OPTN ID and
+  /* Inpatient whiteboard — built to look like a real hospital whiteboard:
+     blue-gray aluminum frame, thin blue grid lines between rows, navy
+     labels, marker handwriting for the values, silver marker tray at the
+     bottom. The band is the donor's blanket color. OPTN ID and
      coordinator are editable right on the board. Kept plain on purpose —
-     frame and tray only, no markers, eraser, or extra hardware. */
-  .whiteboard{background:#fff;border:7px solid #a7b3bd;border-radius:10px;overflow:hidden;margin:0 0 16px;box-shadow:0 8px 20px rgba(16,29,46,.30),inset 0 0 0 1px #8b98a2}
+     frame, lines, and tray only, no extra sections or hardware. */
+  .whiteboard{background:#fff;border:10px solid #8fa9c2;border-radius:6px;overflow:hidden;margin:0 0 16px;box-shadow:0 12px 26px rgba(16,29,46,.35),inset 0 0 0 1px #6f87a3}
   .wb-band{height:10px;background:var(--donor-color,#3E7A4E)}
   .wb-body{padding:8px 14px 10px}
   .wb-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
   .wb-number{font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:26px;font-weight:700;color:var(--navy);line-height:1.1}
   .wb-date{font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:15px;color:var(--ink);white-space:nowrap}
-  .wb-optn{display:flex;gap:10px;align-items:baseline;margin-top:2px}
-  .wb-optn label{font-size:13px;color:var(--muted);font-weight:600;flex:0 0 auto}
+  .wb-optn{display:flex;gap:10px;align-items:baseline;margin-top:4px;padding-top:6px;border-top:2px solid #a9c6e4}
+  .wb-optn label{font-size:13px;color:var(--navy);font-weight:800;letter-spacing:.04em;flex:0 0 auto}
   .wb-optn input{flex:1;min-width:0;border:none;border-bottom:2px dashed var(--steely);border-radius:0;padding:3px 2px;font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:20px;font-weight:700;color:var(--ink);background:transparent;text-transform:uppercase}
   .wb-optn input:focus{outline:none;border-bottom-color:var(--navy)}
-  .wb-coord{display:flex;gap:8px;align-items:center;margin-top:4px}
-  .wb-coord label{font-size:13px;color:var(--muted);font-weight:600}
+  .wb-coord{display:flex;gap:8px;align-items:center;margin-top:4px;padding-top:6px;border-top:2px solid #a9c6e4}
+  .wb-coord label{font-size:13px;color:var(--navy);font-weight:800;letter-spacing:.04em;text-transform:uppercase}
   .wb-coord input{flex:1;min-width:0;border:none;border-bottom:2px dashed var(--steely);border-radius:0;padding:3px 2px;font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:17px;color:var(--ink);background:transparent}
   .wb-coord input:focus{outline:none;border-bottom-color:var(--navy)}
-  .wb-tray{height:10px;background:linear-gradient(#e2e7eb,#c3ccd2);border-top:2px solid #9aa6af}
-  body.bedside .patient-wall{background:#1b2a3a}
-  body.bedside .whiteboard{background:#16222f;border-color:#33465c;box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 0 0 1px #22303f}
+  .wb-tray{height:14px;background:linear-gradient(#f2f4f6,#c9ced3 55%,#a9b0b7);border-top:2px solid #8a949c;box-shadow:0 3px 6px rgba(16,29,46,.25)}
+  body.bedside .patient-wall{background:linear-gradient(#232f3d,#1b2733)}
+  body.bedside .whiteboard{background:#16222f;border-color:#3a4f66;box-shadow:0 12px 26px rgba(0,0,0,.45),inset 0 0 0 1px #22303f}
   body.bedside .wb-number,body.bedside .wb-optn input,body.bedside .wb-date,body.bedside .wb-coord input{color:#d7e5ef}
+  body.bedside .wb-optn label,body.bedside .wb-coord label{color:#9fb4c8}
+  body.bedside .wb-optn,body.bedside .wb-coord{border-top-color:#2c4a6b}
   body.bedside .wb-tray{background:linear-gradient(#2b3d50,#22303f);border-top-color:#33465c}
   @media (max-width:640px){
     .patient-scene{min-height:300px}

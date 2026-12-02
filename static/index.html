@@ -159,6 +159,8 @@
   .organ.bad .organ-status{color:var(--red)}
   .organ.nodata,.organ.noguide{border-color:var(--line);background:var(--mist)}
   .organ.nodata .organ-status,.organ.noguide .organ-status{color:var(--muted)}
+  .organ.flagged{border-color:#d9902f;background:#fdf6e9}
+  .organ.flagged .organ-status{color:#8a5a00}
   .organ .organ-lines{font-size:12.5px;text-align:left;margin:10px 0 0;padding:0;list-style:none;color:var(--ink)}
   .organ .organ-lines li{margin:5px 0}
   .organ .organ-lines .cite{color:var(--muted);font-size:11.5px}
@@ -467,6 +469,7 @@
     <div class="tab-bar" id="d-tab-bar">
     <button type="button" class="tab on" id="d-tab-dashboard">Dashboard</button>
     <button type="button" class="tab" id="d-tab-bd">Brain-death review</button>
+    <button type="button" class="tab" id="d-tab-todo">To-do</button>
   </div>
   <div id="dashboard">
       <h2 id="d-donor-title">Donor Dashboard</h2>
@@ -475,10 +478,6 @@
       <div class="card" id="d-triage-card">
     <h3>Triage</h3>
     <div id="d-triage-body"></div>
-  </div>
-  <div class="card" id="d-due-card">
-    <h3>Due now</h3>
-    <div id="d-due-list"></div>
   </div>
   <div class="donor-bar" id="donor-bar">
         <div id="donor-chips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
@@ -676,6 +675,9 @@
           <div><label for="d-k">Potassium (mEq/L)</label><input type="number" id="d-k" step="0.1" inputmode="decimal" placeholder="e.g. 4.1"></div>
           <div><label for="d-lactate">Lactate (mmol/L)</label><input type="number" id="d-lactate" step="0.1" inputmode="decimal" placeholder="e.g. 2.8"></div>
           <div><label for="d-glucose">Glucose (mg/dL)</label><input type="number" id="d-glucose" step="1" inputmode="numeric" placeholder="e.g. 140"></div>
+          <div><label for="d-ast">AST (U/L)</label><input type="number" id="d-ast" step="1" inputmode="numeric" placeholder="e.g. 32"></div>
+          <div><label for="d-alt">ALT (U/L)</label><input type="number" id="d-alt" step="1" inputmode="numeric" placeholder="e.g. 28"></div>
+          <div><label for="d-bili">Total bilirubin (mg/dL)</label><input type="number" id="d-bili" step="0.1" inputmode="decimal" placeholder="e.g. 0.8"></div>
         </div>
         <div class="computed" id="d-labs-summary"><div class="computed-row">
           <span>pH: <b id="d-lab-ph">—</b></span>
@@ -683,6 +685,9 @@
           <span>K: <b id="d-lab-k">—</b></span>
           <span>Lactate: <b id="d-lab-lactate">—</b></span>
           <span>Glucose: <b id="d-lab-glucose">—</b></span>
+          <span>AST: <b id="d-lab-ast">—</b></span>
+          <span>ALT: <b id="d-lab-alt">—</b></span>
+          <span>Bilirubin: <b id="d-lab-bili">—</b></span>
           <span>Urine output: <b id="d-lab-uo">—</b></span>
         </div><div class="formula">Entered lab values — not live. pH target 7.3–7.5 (guide). A dash means nothing entered.</div></div>
         </div>
@@ -1059,6 +1064,15 @@
       </div>
     </div>
 
+    <div id="todo-tab" class="hidden">
+      <h2>To-do</h2>
+      <p class="muted" id="d-todo-donor"></p>
+      <div class="card" id="d-due-card">
+        <h3>What's due</h3>
+        <div id="d-due-list"></div>
+      </div>
+    </div>
+
     <h2>Try a worked example</h2>
     <p class="muted">These are the five teaching cases from the design doc. Tap one to load it, edit if you like, then send.</p>
     <div class="sample-cases" id="sample-cases"></div>
@@ -1311,7 +1325,7 @@ async function loadSampleCases() {
    Pure front-end. Every threshold comes from the Donor Management Guide;
    nothing here is a dose, an order, or a number invented by the page.
    PBW = IBW (Devine) for vent settings. */
-const DASH_FIELDS = ['d-optn','d-age','d-sex','d-height','d-weight','d-admit','d-admit-other','d-pmh-other','d-bd-declared','d-art-sbp','d-art-dbp','d-cuff-sbp','d-cuff-dbp','d-map-source','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-temp','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-rx'];
+const DASH_FIELDS = ['d-optn','d-age','d-sex','d-height','d-weight','d-admit','d-admit-other','d-pmh-other','d-bd-declared','d-art-sbp','d-art-dbp','d-cuff-sbp','d-cuff-dbp','d-map-source','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-temp','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-ast','d-alt','d-bili','d-rx'];
 const DASH_CHECKS = ['d-svv-vent','d-svv-tv','d-svv-rhythm','d-svv-spont','d-svv-chest'];
 const DASH_KEY = 'dm_dashboard_v1';
 const SVV_CHECKS = [
@@ -1471,7 +1485,8 @@ function readVitals() {
     spo2: dnum('d-spo2'), uo: dnum('d-uo'), lvef: dnum('d-lvef'), sf: dnum('d-sf'), pao2: dnum('d-pao2'),
     fio2raw, fio2, peep: dnum('d-peep'), tv: dnum('d-tv'), ph: dnum('d-ph'),
     paco2: dnum('d-paco2'), na: dnum('d-na'), k: dnum('d-k'),
-    lactate: dnum('d-lactate'), glucose: dnum('d-glucose'), rx: dval('d-rx')
+    lactate: dnum('d-lactate'), glucose: dnum('d-glucose'),
+    ast: dnum('d-ast'), alt: dnum('d-alt'), bili: dnum('d-bili'), rx: dval('d-rx')
   };
 }
 
@@ -1613,8 +1628,45 @@ function evalKidneys(v, p, uoKg) {
   return bad ? {cls:'bad', status:'Out of range', lines, hints} : {cls:'ok', status:'In range', lines, hints:[]};
 }
 
-function evalLiver() {
-  return {cls:'noguide', status:'Not in guide', lines:['The guide states no liver target. AST/ALT and bilirubin are checked every 12 h <span class="cite">(§5)</span>, but no targets are given.'], hints:[], note:'not in guide — ask Novi'};
+/* Liver — a VISUAL of where the liver is at, not a verdict (Angela,
+   Dec 2, 2026). No single LFT value rules the liver out on its own;
+   assessment needs AST, ALT, and bilirubin together, and the liver is
+   usually offered out anyway. Each value is shown against its typical
+   adult reference range; the card never renders a pass/fail verdict and
+   never suggests the liver should not be used. The guide states no
+   donor-management target for the liver. */
+const LIVER_REF = [
+  {key:'ast', label:'AST', unit:'U/L', lo:10, hi:40, digits:0},
+  {key:'alt', label:'ALT', unit:'U/L', lo:7, hi:56, digits:0},
+  {key:'bili', label:'Total bilirubin', unit:'mg/dL', lo:0.3, hi:1.2, digits:1}
+];
+function evalLiver(v) {
+  v = v || {};
+  const lines = [];
+  let entered = 0, outside = 0;
+  LIVER_REF.forEach(function(r) {
+    const val = (v[r.key] === undefined || v[r.key] === null) ? null : v[r.key];
+    if (val === null) return;
+    entered++;
+    const shown = dfmt(val, r.digits);
+    const range = 'typical adult reference range ' + r.lo + '–' + r.hi + ' ' + r.unit;
+    if (val >= r.lo && val <= r.hi) {
+      lines.push(r.label + ' ' + shown + ' ' + r.unit + ' — within ' + range);
+    } else if (val > r.hi) {
+      outside++;
+      lines.push(r.label + ' ' + shown + ' ' + r.unit + ' — ' + range + '; ' + trimNum(val - r.hi) + ' ' + r.unit + ' above the range');
+    } else {
+      outside++;
+      lines.push(r.label + ' ' + shown + ' ' + r.unit + ' — ' + range + '; ' + trimNum(r.lo - val) + ' ' + r.unit + ' below the range');
+    }
+  });
+  if (!entered) {
+    return {cls:'nodata', status:'Not entered', lines:['AST / ALT / total bilirubin: not entered. AST, ALT, and bilirubin are checked every 12 h <span class="cite">(§5)</span>. The guide states no liver (donor-management) target — this is a lab-range check only, not a transplantability judgment.'], hints:[], note:'not entered — ask Novi'};
+  }
+  lines.push('No single value rules the liver out — assessment uses AST, ALT, and bilirubin together, and the liver is usually offered out anyway.');
+  lines.push('The guide states no liver (donor-management) target — this is a lab-range check only, not a transplantability judgment. Typical adult reference ranges shown; ranges vary by lab.');
+  if (!outside) return {cls:'ok', status:'In range', lines, hints:[]};
+  return {cls:'flagged', status: outside + ' outside range', lines, hints:[]};
 }
 
 function evalElectrolytes(v) {
@@ -1749,7 +1801,8 @@ function vitalsFromFields(fields) {
     spo2: numField(fields, 'd-spo2'), uo: uo, lvef: numField(fields, 'd-lvef'), sf: numField(fields, 'd-sf'), pao2: pao2,
     fio2raw: fio2raw, fio2: fio2, peep: numField(fields, 'd-peep'), tv: numField(fields, 'd-tv'), ph: numField(fields, 'd-ph'),
     paco2: numField(fields, 'd-paco2'), na: numField(fields, 'd-na'), k: numField(fields, 'd-k'),
-    lactate: numField(fields, 'd-lactate'), glucose: numField(fields, 'd-glucose'), rx: (fields && fields['d-rx']) || null,
+    lactate: numField(fields, 'd-lactate'), glucose: numField(fields, 'd-glucose'),
+    ast: numField(fields, 'd-ast'), alt: numField(fields, 'd-alt'), bili: numField(fields, 'd-bili'), rx: (fields && fields['d-rx']) || null,
     pf: pf, uoKg: uoKg, ibw: p.ibw, pbw: p.pbw
   };
 }
@@ -2038,6 +2091,14 @@ function renderDueList() {
   const el = $('d-due-list');
   if (!el) return;
   const d = activeDonor();
+  const donorLine = $('d-todo-donor');
+  if (donorLine) {
+    if (!d) donorLine.textContent = 'No donor selected.';
+    else {
+      const c = DONOR_COLORS[d.colorIdx] || DONOR_COLORS[0];
+      donorLine.innerHTML = '<span class="triage-dot" style="background:' + esc(c.hex) + ';display:inline-block;vertical-align:-1px"></span> ' + esc(d.optnId ? 'OPTN ' + d.optnId : 'Donor — no OPTN ID yet');
+    }
+  }
   if (!d) { el.innerHTML = '<p class="muted">No donor selected.</p>'; return; }
   const now = Date.now();
   const items = computeDueItems(d, lastEval, now);
@@ -2078,7 +2139,7 @@ function triageStatus(d, now) {
   const soon = items.filter(function(i) { return i.sev === 'due-soon'; });
   /* "Has data" means clinical values, readings, or interventions — an
      OPTN ID or profile facts alone do not make a donor "on track". */
-  const CLINICAL = ['d-art-sbp','d-art-dbp','d-cuff-sbp','d-cuff-dbp','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-temp','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-rx'];
+  const CLINICAL = ['d-art-sbp','d-art-dbp','d-cuff-sbp','d-cuff-dbp','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-temp','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-ast','d-alt','d-bili','d-rx'];
   let hasData = false;
   CLINICAL.forEach(function(k) { const vv = (d.fields || {})[k]; if (vv !== '' && vv !== null && vv !== undefined) hasData = true; });
   if (!hasData && ((d.readings || []).length > 0 || (d.interventions || []).length > 0)) hasData = true;
@@ -2190,6 +2251,9 @@ function buildChartNote(d, ev) {
   lines.push('Potassium: ' + noteVal(v.k, 'mEq/L'));
   lines.push('Lactate: ' + noteVal(v.lactate, 'mmol/L'));
   lines.push('Glucose: ' + noteVal(v.glucose, 'mg/dL'));
+  lines.push('AST: ' + noteVal(v.ast, 'U/L'));
+  lines.push('ALT: ' + noteVal(v.alt, 'U/L'));
+  lines.push('Total bilirubin: ' + noteVal(v.bili, 'mg/dL'));
   const labsIv = lastIntervention(d, 'Labs drawn');
   lines.push('Last labs drawn: ' + (labsIv ? fmtTime(new Date(labsIv.ts)) : 'not entered'));
   lines.push('');
@@ -2251,7 +2315,7 @@ function buildChartNote(d, ev) {
   pend.forEach(function(l) { lines.push(l); });
   lines.push('');
   lines.push('Not recorded in this app:');
-  lines.push('CBC / haemoglobin, BUN / creatinine, liver function, INR, and fluids rate — these are not entered in the Donor Management Assistant.');
+  lines.push('CBC / haemoglobin, BUN / creatinine, INR, and fluids rate — these are not entered in the Donor Management Assistant.');
   lines.push('');
   lines.push('Summary of values entered in the Donor Management Assistant — not orders. Confirm everything with the AOC / medical director.');
   lines.push('Generated ' + now.toLocaleDateString() + ', ' + fmtTime(now) + '.');
@@ -2389,15 +2453,19 @@ function renderBdTab() {
   }
 }
 function switchTab(which) {
-  const dash = $('dashboard'), bd = $('bd-tab');
-  const td = $('d-tab-dashboard'), tb = $('d-tab-bd');
+  const dash = $('dashboard'), bd = $('bd-tab'), todo = $('todo-tab');
+  const td = $('d-tab-dashboard'), tb = $('d-tab-bd'), tt = $('d-tab-todo');
   if (which === 'bd') {
-    dash.classList.add('hidden'); bd.classList.remove('hidden');
-    td.classList.remove('on'); tb.classList.add('on');
+    dash.classList.add('hidden'); bd.classList.remove('hidden'); todo.classList.add('hidden');
+    td.classList.remove('on'); tb.classList.add('on'); tt.classList.remove('on');
     renderBdTab();
+  } else if (which === 'todo') {
+    dash.classList.add('hidden'); bd.classList.add('hidden'); todo.classList.remove('hidden');
+    td.classList.remove('on'); tb.classList.remove('on'); tt.classList.add('on');
+    renderDueList();
   } else {
-    bd.classList.add('hidden'); dash.classList.remove('hidden');
-    tb.classList.remove('on'); td.classList.add('on');
+    bd.classList.add('hidden'); todo.classList.add('hidden'); dash.classList.remove('hidden');
+    tb.classList.remove('on'); tt.classList.remove('on'); td.classList.add('on');
     updateDashboard();
   }
 }
@@ -2488,13 +2556,13 @@ function updateDashboard() {
   $('d-peds-note').classList.toggle('hidden', !isPeds);
   if (isPeds) {
     const na = {cls:'nodata', status:'Pediatric — see note', lines:['<span class="cite">Adult targets do not apply (§12).</span>'], hints:[]};
-    lastEval = {heart:na, lungs:na, kidneys:na, liver:evalLiver(), electrolytes:na};
+    lastEval = {heart:na, lungs:na, kidneys:na, liver:evalLiver(v), electrolytes:na};
   } else {
     lastEval = {
       heart: evalHeart(v),
       lungs: evalLungs(v, p, pf, tvKg),
       kidneys: evalKidneys(v, p, uoKg),
-      liver: evalLiver(),
+      liver: evalLiver(v),
       electrolytes: evalElectrolytes(v)
     };
   }
@@ -2626,6 +2694,9 @@ function renderLabsSummary(v) {
   set('d-lab-k', v.k !== null ? dfmt(v.k, 1) : null, ' mEq/L');
   set('d-lab-lactate', v.lactate !== null ? dfmt(v.lactate, 1) : null, ' mmol/L');
   set('d-lab-glucose', v.glucose !== null ? dfmt(v.glucose, 0) : null, ' mg/dL');
+  set('d-lab-ast', v.ast !== null ? dfmt(v.ast, 0) : null, ' U/L');
+  set('d-lab-alt', v.alt !== null ? dfmt(v.alt, 0) : null, ' U/L');
+  set('d-lab-bili', v.bili !== null ? dfmt(v.bili, 1) : null, ' mg/dL');
   set('d-lab-uo', v.uo !== null ? dfmt(v.uo, 0) : null, ' mL/hr');
 }
 
@@ -3281,7 +3352,7 @@ function updateGuideSteps() {
   const p = profile(), v = readVitals();
   const s1 = !!((dval('d-optn') || '') && p.age !== null && p.sex && p.h !== null && p.w !== null);
   const s2 = !!(v.map !== null && v.cvp !== null);
-  const s3 = Object.values(lastEval).some(r => r && (r.cls === 'ok' || r.cls === 'bad'));
+  const s3 = Object.values(lastEval).some(r => r && (r.cls === 'ok' || r.cls === 'bad' || r.cls === 'flagged'));
   setStep('step-1', s1, 1); setStep('step-2', s2, 2); setStep('step-3', s3, 3);
 }
 function updateStatusStrip() {
@@ -4083,6 +4154,9 @@ $('d-due-list').addEventListener('click', (e) => {
     due.dc.push({kind: dcBtn.getAttribute('data-due-dc'), key: dcBtn.getAttribute('data-due-key'), at: Date.now()});
     persistDonors(); renderDueList(); renderTriage();
   } else if (gotoBtn) {
+    /* The rec card lives on the dashboard — switch there first so the
+       scroll has somewhere to go. */
+    switchTab('dashboard');
     const card = $('d-rec-card');
     if (card) { try { card.scrollIntoView({behavior: 'smooth', block: 'start'}); } catch (err) {} }
   }
@@ -4099,6 +4173,7 @@ $('d-note-email').addEventListener('click', emailNote);
 $('d-note-download').addEventListener('click', downloadNote);
 $('d-tab-dashboard').addEventListener('click', () => switchTab('dashboard'));
 $('d-tab-bd').addEventListener('click', () => switchTab('bd'));
+$('d-tab-todo').addEventListener('click', () => switchTab('todo'));
 $('d-bd-declared-tab').addEventListener('change', () => {
   const d = activeDonor();
   if (!d) return;

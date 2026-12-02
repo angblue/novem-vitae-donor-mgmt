@@ -342,6 +342,13 @@ Martin-Loeches et al. recommend organ procurement **within 30 hours** after brai
 - **Never present a single timepoint as final.** Always say what to recheck and when.
 - **A low ejection fraction on the first echo is a reason to optimize and re-image, not a reason to decline the heart** (§7).
 
+### The echo pathway — wean off pressors, then echo ASAP (Angela's ruling, Dec 1, 2026)
+
+- The goal is to wean ALL pressors off before the echo, and to get the echo as soon as possible once off pressors.
+- Path: full tank → Solu-Medrol + T4 → time for the heart to recover → off pressors → echo.
+- The echo signal fires once only — not on every on/off pressor. Once the echo is done, the pathway is closed.
+- If the echo EF is below 55%, wait 12 hours and re-echo, and consider redosing Solu-Medrol — discuss with the AOC / medical director.
+
 ---
 
 ## 9. Electrolytes — which replacement for which abnormality

@@ -534,7 +534,7 @@
 
       <div class="card">
         <h3>Vitals, labs &amp; vent</h3>
-        <div style="margin:0 0 14px"><button type="button" class="btn-secondary" id="d-photo-btn">📷 Take a photo</button> <span class="dash-note">Snap the monitor or drip labels — check each number before it fills in.</span></div>
+        <div style="margin:0 0 14px"><button type="button" class="btn-secondary" id="d-photo-btn">📷 Take a photo</button> <span class="dash-note">Snap the monitor, ventilator, or FloTrac screen — Novi figures out which one and checks each number before it fills in.</span></div>
         <input type="file" id="d-photo-input" accept="image/*" capture="environment" class="hidden">
         <div class="vital-group"><h4>Blood pressure &amp; heart</h4>
         <div class="dash-grid">
@@ -558,7 +558,7 @@
           <div><label for="d-tv">Tidal volume (mL)</label><input type="number" id="d-tv" step="10" inputmode="numeric" placeholder="e.g. 500"></div>
           <div><label for="d-paco2">PaCO₂ (mmHg)</label><input type="number" id="d-paco2" step="1" inputmode="numeric" placeholder="e.g. 40"></div>
         </div>
-        <div style="margin-top:10px"><button type="button" class="btn-secondary" id="d-vent-photo-btn">📷 Ventilator photo</button> <span class="dash-note">Snap the ventilator screen — check each number before it fills in.</span></div></div>
+        </div>
         <div class="vital-group"><h4>Labs</h4>
         <div class="dash-grid">
           <div><label for="d-uo">Urine output (mL/hr)</label><input type="number" id="d-uo" min="0" step="1" inputmode="numeric" placeholder="e.g. 24"></div>
@@ -592,7 +592,6 @@
             <label><input type="checkbox" id="d-svv-chest"> Closed chest</label>
           </div>
           <div><label for="d-svv">SVV (%)</label><input type="number" id="d-svv" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 18" style="width:120px;padding:10px 12px;font-size:16px;border:1px solid var(--steely);border-radius:8px"></div>
-          <div style="margin-top:10px"><button type="button" class="btn-secondary" id="d-flotrac-photo-btn">📷 FloTrac photo</button> <span class="dash-note">Snap the FloTrac / Vigileo screen — check each number before it fills in.</span></div>
           <p class="dash-note" id="d-svv-result" style="margin-top:10px">Enter an SVV value to check it.</p>
         </div>
         <div>
@@ -600,15 +599,15 @@
           <div class="pressor-row">
             <select id="d-pressor-select">
               <option value="">— select —</option>
-              <option>Levophed (norepinephrine)</option>
-              <option>Adrenalin (epinephrine)</option>
-              <option>Intropin (dopamine)</option>
-              <option>Neo-Synephrine (phenylephrine)</option>
-              <option>Vasostrict (vasopressin)</option>
-              <option>Primacor (milrinone)</option>
-              <option>Dobutrex (dobutamine)</option>
-              <option>Isuprel (isoproterenol)</option>
-              <option>Giapreza (angiotensin II)</option>
+              <option>Norepinephrine</option>
+              <option>Epinephrine</option>
+              <option>Dopamine</option>
+              <option>Neosynephrine</option>
+              <option>Vasopressin</option>
+              <option>Milrinone</option>
+              <option>Dobutamine</option>
+              <option>Isoproterenol</option>
+              <option>Angiotensin II</option>
               <option value="other">Other — type it in</option>
             </select>
             <input type="text" id="d-pressor-other" class="hidden" placeholder="Other pressor name" autocomplete="off">
@@ -628,12 +627,11 @@
             <button type="button" class="btn-secondary" id="d-pressor-add">Add</button>
           </div>
           <div class="drip-chips" id="d-drip-chips">
-            <button type="button" data-drip="Levophed (norepinephrine)" data-unit="mcg/kg/min">Levophed</button>
-            <button type="button" data-drip="Vasostrict (vasopressin)" data-unit="units/min">Vasostrict</button>
-            <button type="button" data-drip="Adrenalin (epinephrine)" data-unit="mcg/kg/min">Adrenalin</button>
-            <button type="button" data-drip="Dobutrex (dobutamine)" data-unit="mcg/kg/min">Dobutrex</button>
-            <button type="button" data-drip="Primacor (milrinone)" data-unit="mcg/kg/min">Primacor</button>
-            <button type="button" data-drip="Neo-Synephrine (phenylephrine)" data-unit="mcg/kg/min">Neo-Synephrine</button>
+            <button type="button" data-drip="Norepinephrine" data-unit="mcg/kg/min">Norepinephrine</button>
+            <button type="button" data-drip="Vasopressin" data-unit="units/hr">Vasopressin</button>
+            <button type="button" data-drip="Neosynephrine" data-unit="mcg/kg/min">Neosynephrine</button>
+            <button type="button" data-drip="Epinephrine" data-unit="mcg/kg/min">Epinephrine</button>
+            <button type="button" data-drip="Dobutamine" data-unit="mcg/kg/min">Dobutamine</button>
           </div>
           <p class="dash-note">Tap a drip to fill the name and unit — add the dose yourself, then tap Add.</p>
           <ul class="pressor-list" id="d-pressor-list"></ul>
@@ -706,6 +704,7 @@
             <h4>Start / increase a pressor</h4>
             <ul>
               <li>Raises MAP. Norepinephrine (levo) is the first-line alpha agonist. If Neo-Synephrine is already running, titrate it instead of switching: up 20 mcg/min at a time, max 200 mcg/min, then add a second pressor. <span class="cite">(Angela, Dec 1; §4)</span></li>
+              <li>The coordinator chooses the pressor — it must fit the class: an alpha agonist for tone, a beta agonist for contractility. <span class="cite">(Angela, Dec 1; §2)</span></li>
               <li>Vasopressin is for DI only — never start it for BP support. Max 2.4 U/h. If it is already running for DI, the BP rise is a welcome added benefit. <span class="cite">(Angela, Dec 1; §4, §10)</span></li>
               <li>On more than one pressor, or above low-dose thresholds, DMG goal 9 is not met. <span class="cite">(A3)</span></li>
               <li>Never start a pressor for an empty tank — it does not fix perfusion. <span class="cite">(§2)</span></li>
@@ -1125,6 +1124,30 @@ function renderPmhChips() {
    the drug (brand + generic) and dose. Saved with the dashboard. */
 const DASH_PRESSORS_KEY = DASH_KEY + '_pressors';
 let pressors = [];
+/* Canonical drip names: the buttons and the dropdown store generics, but
+   a photo of a bag label may read a brand name ("Levophed") or a
+   brand (generic) pair. Canonicalize so the same drip is recognized
+   across spellings — used to stop a repeat photo duplicating a drip
+   that is already listed. Returns {key, display} for comparison and
+   for the name shown in the list. */
+function canonicalDripName(name) {
+  const s = String(name || '').toLowerCase();
+  const paren = s.match(/\(([^)]+)\)/);
+  const raw = paren ? paren[1] : s;
+  const flat = raw.replace(/[^a-z0-9]/g, '');
+  const SYN = {levophed:'norepinephrine', adrenalin:'epinephrine', intropin:'dopamine', phenylephrine:'neosynephrine', vasostrict:'vasopressin', primacor:'milrinone', dobutrex:'dobutamine', isuprel:'isoproterenol', giapreza:'angiotensinii'};
+  const key = SYN[flat] || flat;
+  const DISPLAY = {norepinephrine:'Norepinephrine', epinephrine:'Epinephrine', dopamine:'Dopamine', neosynephrine:'Neosynephrine', vasopressin:'Vasopressin', milrinone:'Milrinone', dobutamine:'Dobutamine', isoproterenol:'Isoproterenol', angiotensinii:'Angiotensin II'};
+  return {key, display: DISPLAY[key] || String(name || '').trim()};
+}
+function upsertPhotoDrip(d) {
+  const c = canonicalDripName(d.name);
+  const amount = (d.amount === null || d.amount === undefined) ? null : Number(d.amount);
+  const unit = d.unit || null;
+  const existing = pressors.find(p => canonicalDripName(p.name).key === c.key);
+  if (existing) { existing.amount = amount; existing.unit = unit; return; }
+  pressors.push({name: c.display, amount, unit});
+}
 function trimNum(n) { return String(+Number(n).toFixed(4)); }
 function pressorDoseText(p) {
   if (p.dose) return p.dose; // legacy free-text entries
@@ -2050,7 +2073,7 @@ const FLOTRAC_PHOTO_FIELDS = [
 ];
 let photoDataUrl = null;
 let photoRead = null; // {values:{}, drips:[], unmapped:[], lessCertain:[]}
-let photoKind = 'monitor'; // 'monitor' | 'vent' | 'flotrac'
+let photoKind = 'auto'; // 'auto' until Novi identifies the screen, then 'monitor' | 'vent' | 'flotrac'
 function photoFields() { return photoKind === 'vent' ? VENT_PHOTO_FIELDS : photoKind === 'flotrac' ? FLOTRAC_PHOTO_FIELDS : PHOTO_FIELDS; }
 function photoShow(step) {
   $('d-photo-modal').classList.remove('hidden');
@@ -2058,6 +2081,7 @@ function photoShow(step) {
 }
 function photoHide() { $('d-photo-modal').classList.add('hidden'); }
 const PHOTO_COPY = {
+  auto: {title: 'Take a photo', step1: 'Snap the monitor, ventilator, or FloTrac screen. The photo is sent to Novi to read — Novi figures out which screen it is. Nothing is filled in until you check each number.'},
   monitor: {title: 'Take a photo', step1: 'Snap the bedside monitor or the drip labels. The photo is sent to Novi to read — nothing is filled in until you check each number.'},
   vent: {title: 'Ventilator photo', step1: 'Snap the ventilator screen. The photo is sent to Novi to read — nothing is filled in until you check each number.'},
   flotrac: {title: 'FloTrac photo', step1: 'Snap the FloTrac / Vigileo screen. The photo is sent to Novi to read — nothing is filled in until you check each number.'}
@@ -2071,9 +2095,7 @@ function startPhoto(kind) {
   document.querySelector('#d-photo-step1 .dash-note').textContent = copy.step1;
   photoShow(1);
 }
-$('d-photo-btn').addEventListener('click', () => startPhoto('monitor'));
-$('d-vent-photo-btn').addEventListener('click', () => startPhoto('vent'));
-$('d-flotrac-photo-btn').addEventListener('click', () => startPhoto('flotrac'));
+$('d-photo-btn').addEventListener('click', () => startPhoto('auto'));
 $('d-photo-cancel').addEventListener('click', photoHide);
 $('d-photo-close').addEventListener('click', photoHide);
 $('d-photo-pick').addEventListener('click', () => $('d-photo-input').click());
@@ -2081,6 +2103,21 @@ function sendPhotoRead() {
   $('d-photo-status').textContent = 'Sending the photo to Novi.';
   api('/api/photo-read', {method:'POST', body: JSON.stringify({image: photoDataUrl, kind: photoKind})}).then(res => {
     if (!res.body.ok) { $('d-photo-status').textContent = 'Novi could not read that photo: ' + (res.body.error || 'try again.'); return; }
+    /* One-photo button: Novi identifies the screen. "unknown" means the
+       image is none of the three screens — show a retake message and
+       fill nothing in. Otherwise adopt the detected kind so the modal
+       shows that screen's fields and the right panel activates on apply. */
+    if (res.body.kind === 'unknown') {
+      photoRead = null;
+      $('d-photo-results').innerHTML = '<p class="dash-note">Novi could not tell what screen this is. Try a closer, straighter shot of one screen at a time — the monitor, the ventilator, or the FloTrac.</p>';
+      updatePhotoApplyLabel();
+      photoShow(3);
+      return;
+    }
+    if (res.body.kind) {
+      photoKind = res.body.kind;
+      document.querySelector('#d-photo-modal h3').textContent = (PHOTO_COPY[photoKind] || PHOTO_COPY.monitor).title;
+    }
     photoRead = res.body;
     buildPhotoResults();
     photoShow(3);
@@ -2197,11 +2234,13 @@ $('d-photo-apply').addEventListener('click', () => {
     const el = $(f.field);
     if (el) { el.value = inp.value.trim(); el.dispatchEvent(new Event('input', {bubbles:true})); }
   });
+  /* A repeat photo of the same drip updates its dose in place instead of
+     adding a second copy of the drip. */
   box.querySelectorAll('input[type=checkbox][data-drip]').forEach(chk => {
     if (!chk.checked) return;
     const d = (photoRead.drips || [])[Number(chk.dataset.drip)];
     if (!d) return;
-    pressors.push({name: d.name, amount: (d.amount === null || d.amount === undefined) ? null : Number(d.amount), unit: d.unit || null});
+    upsertPhotoDrip(d);
   });
   /* FloTrac photo: keep the read for the FloTrac panel — the checked
      fillable values as confirmed in the modal, plus the unmapped ones

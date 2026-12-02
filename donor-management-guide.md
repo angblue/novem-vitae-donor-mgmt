@@ -422,6 +422,7 @@ Vasopressin is a pressor **and** an antidiuretic. If the donor has DI, vasopress
 - **Powner's 2004 values (A8) — older, carried for reference:** peak airway pressure below 40 cm H₂O; plateau below 35; FiO₂ the lowest possible to maintain SpO₂ above 92% and PaO₂ above 70 mm Hg; PEEP minimum 5 cm H₂O; auto-PEEP below 5; ABG pH 7.35–7.45, PaCO₂ above 16 and below 60 mm Hg, PaO₂ above 70. Tidal volume 10 mL/kg ideal body weight, reduced to 6–8 only if peak pressures are high — **superseded by the current 6–8 mL/kg lung-protective target** (C14). Repeat the ABG 30 minutes after any ventilator change (A8).
 - **The consequence that matters:** tidal volume 6–8 invalidates SVV/PPV (§5). When the ventilator is set lung-protectively, do not use the FloTrac SVV number to decide fluids — use a passive leg raise or a mini fluid challenge instead (C14).
 - **Lungs:** lung-protective ventilation plus PEEP ≥8; prone positioning for severe hypoxemia (A10). P:F ratio target ≥300 (A3).
+- **Static compliance:** Cstat = tidal volume ÷ (plateau pressure − PEEP). A low or falling static compliance can mean fluid overload or pneumonia — check volume status, chest X-ray, and secretions (Angela, Dec 1, 2026).
 
 ### Glucose
 

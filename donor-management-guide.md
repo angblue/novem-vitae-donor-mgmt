@@ -102,7 +102,7 @@ Every hemodynamic problem gets classified **before** any drug or fluid is recomm
 ### Is there no vascular tone? (Afterload problem)
 
 - **What it looks like:** preload is adequate (CVP in range, SVV low when valid) but MAP is low, peripheries are warm, and — if a pulmonary artery catheter is present — the systemic vascular resistance index (SVRI) is low (below 1,400 dyne·s·m²/cm⁵, per the 2004 Powner algorithm, A8).
-- **Next step: add a vasopressor — norepinephrine (Levophed) first-line** (alpha agonist for tone). **Angela's ruling, Dec 1, 2026:** levo is the first-line alpha agonist for MAP support — the 2025 US position, adopted over the Canadian vasopressin-first position. **Vasopressin is for DI only** and is never started for BP support; if it is already running for DI, the BP rise is a welcome added benefit, not the indication. See §4.
+- **Next step: add a vasopressor — norepinephrine (Levophed) first-line** (alpha agonist for tone). **Angela's ruling, Dec 1, 2026:** levo is the first-line alpha agonist for MAP support — the 2025 US position, adopted over the Canadian vasopressin-first position. **Vasopressin is for DI only** and is never started for BP support; if it is already running for DI, the BP rise is a welcome added benefit, not the indication. The coordinator chooses the specific pressor — it must fit the class the framework calls for: an alpha agonist for tone, a beta agonist for contractility (Angela, Dec 1, 2026). See §4.
 
 ### Is there no squeeze? (Contractility problem)
 

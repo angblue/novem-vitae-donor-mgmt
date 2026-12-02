@@ -395,6 +395,27 @@ PHOTO_SYSTEM = (
 )
 
 
+# One-photo button: Novi identifies the screen first, then reads it with
+# that screen's keys. kind "unknown" means the image is none of the three
+# screens (or nothing is readable) — the client shows a retake message.
+AUTO_PHOTO_SYSTEM = (
+    "You read a photo of a hospital screen for a brain-dead organ donor. "
+    "First identify the screen: \"monitor\" (bedside vital-signs monitor and/or IV drip labels), "
+    "\"vent\" (mechanical ventilator screen), or \"flotrac\" (Edwards FloTrac / Vigileo / HemoSphere hemodynamic monitor). "
+    "If the image is none of these, return {\"kind\": \"unknown\", \"values\": {}}. "
+    "Return ONLY a JSON object of the form {\"kind\": ..., \"values\": {...}, \"lessCertain\": [...], \"drips\": [...]} — no other text. "
+    "Read the values for the screen you identified, using these exact keys: "
+    "monitor — artSbp, artDbp, cuffSbp, cuffDbp, map, hr, spo2, cvp, peep, tv, fio2, pao2, paco2, ph, na, k, lactate, glucose, uo, lvef, sf, svv; "
+    "vent — fio2 (percent, e.g. 40), peep (cm H2O), tv (delivered tidal volume, mL), tvSet (set tidal volume, mL), rrSet (set rate, /min), rrTotal (total rate, /min), ppeak (peak pressure, cm H2O), pplat (plateau pressure, cm H2O), pmean (mean airway pressure, cm H2O), minuteVolume (L/min), ieRatio (string, e.g. \"1:2\"), spo2 (%), etco2 (mmHg), mode (string, e.g. \"VC\"), ventModel (string, brand/model if visible); "
+    "flotrac — co (L/min), ci (L/min/m2), sv (mL), svi (mL/m2), svv (%), svr (dynes-sec/cm5), map (mmHg), hr (bpm). "
+    "Values are numbers only, except mode, ieRatio and ventModel, which are short strings. "
+    "Omit any value you cannot read clearly — never guess. "
+    "lessCertain is a list of the keys above that you could read but are not fully sure of. "
+    "drips is a list of {\"name\": ..., \"amount\": ..., \"unit\": ...} for each IV infusion label you can read — only when the screen is a monitor; otherwise []. "
+    "If nothing is readable, return {\"kind\": \"unknown\", \"values\": {}}."
+)
+
+
 VENT_PHOTO_SYSTEM = (
     "You read a photo of a mechanical ventilator screen for a brain-dead organ donor. "
     "Return ONLY a JSON object of the form {\"values\": {...}, \"lessCertain\": [...]} — no other text. "
@@ -468,7 +489,7 @@ UNMAPPED_DEFS = {
 
 def claude_read_photo(image_b64, mime, kind="monitor"):
     """Vision call: read monitor / drip values from a photo. Returns raw reply text."""
-    system = {"vent": VENT_PHOTO_SYSTEM, "flotrac": FLOTRAC_PHOTO_SYSTEM}.get(kind, PHOTO_SYSTEM)
+    system = {"vent": VENT_PHOTO_SYSTEM, "flotrac": FLOTRAC_PHOTO_SYSTEM, "auto": AUTO_PHOTO_SYSTEM}.get(kind, PHOTO_SYSTEM)
     messages = [{
         "role": "user",
         "content": [
@@ -909,7 +930,7 @@ async def photo_read(request: Request, authorization: str = Header(None)):
     if len(b64) > 8_000_000:
         return JSONResponse({"ok": False, "error": "Photo is too large. Take a closer crop instead."})
     kind = data.get("kind") or "monitor"
-    if kind not in ("monitor", "vent", "flotrac"):
+    if kind not in ("monitor", "vent", "flotrac", "auto"):
         kind = "monitor"
     try:
         reply = claude_read_photo(b64, mime, kind=kind)
@@ -926,6 +947,23 @@ async def photo_read(request: Request, authorization: str = Header(None)):
     values = parsed.get("values")
     if not isinstance(values, dict):
         values = parsed  # flat form: top-level keys are the values
+    # One-photo button: Novi identifies the screen. Anything that is not
+    # one of the three screens becomes "unknown" — the client shows a
+    # retake message instead of filling anything in. If the model omits
+    # kind, infer it from which distinctive keys are present, so a
+    # readable photo is not lost as "unknown".
+    if kind == "auto":
+        detected = parsed.get("kind")
+        if detected in ("monitor", "vent", "flotrac"):
+            kind = detected
+        elif any(k in values for k in ("ppeak", "pplat", "pmean", "minuteVolume", "etco2", "mode", "ieRatio", "tvSet", "rrSet", "rrTotal")):
+            kind = "vent"
+        elif any(k in values for k in ("co", "ci", "sv", "svi", "svr")):
+            kind = "flotrac"
+        elif values:
+            kind = "monitor"
+        else:
+            kind = "unknown"
     clean_values = {}
     for key in PHOTO_VALUE_KEYS:
         v = values.get(key)
@@ -965,7 +1003,7 @@ async def photo_read(request: Request, authorization: str = Header(None)):
         })
     if kind != "monitor":
         clean_drips = []  # ventilator / FloTrac photos have no drip labels
-    return {"ok": True, "values": clean_values, "drips": clean_drips,
+    return {"ok": True, "kind": kind, "values": clean_values, "drips": clean_drips,
             "unmapped": clean_unmapped, "lessCertain": clean_less_certain}
 
 

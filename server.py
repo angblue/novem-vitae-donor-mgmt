@@ -331,8 +331,80 @@ PHOTO_SYSTEM = (
 )
 
 
-def claude_read_photo(image_b64, mime):
+VENT_PHOTO_SYSTEM = (
+    "You read a photo of a mechanical ventilator screen for a brain-dead organ donor. "
+    "Return ONLY a JSON object of the form {\"values\": {...}, \"lessCertain\": [...]} — no other text. "
+    "Ventilator screens differ by brand (Servo-i/U, Puritan Bennett 980, Hamilton, Drager Evita/V500, GE Carescape) — "
+    "read the numbers as displayed, with their on-screen labels. "
+    "values uses these exact keys when visible: fio2 (set FiO2, as a percent, e.g. 40, not 0.40), "
+    "peep (cm H2O), tv (tidal volume actually delivered — exhaled VTe if shown, otherwise the set tidal volume, in mL), "
+    "tvSet (set tidal volume, mL — only when it differs from the delivered tidal volume), "
+    "rrSet (set respiratory rate, /min), rrTotal (total respiratory rate, /min), "
+    "ppeak (peak inspiratory pressure, cm H2O), pplat (plateau pressure, cm H2O), "
+    "pmean (mean airway pressure, cm H2O), minuteVolume (minute volume, L/min), "
+    "ieRatio (I:E ratio as a string, e.g. \"1:2\"), spo2 (%), etco2 (end-tidal CO2, mmHg), "
+    "mode (ventilator mode as a short string, e.g. \"VC\", \"PC\", \"SIMV\"), "
+    "ventModel (ventilator brand/model as a short string, if visible). "
+    "Values are numbers only, except mode, ieRatio and ventModel, which are short strings. "
+    "Omit any value you cannot read clearly — never guess. "
+    "lessCertain is a list of the keys above that you could read but are not fully sure of "
+    "(small or blurry digits, ambiguous labels) — those will be shown as less certain. "
+    "If nothing is readable, return {\"values\": {}, \"lessCertain\": []}."
+)
+
+# Vent values with no matching worksheet field: shown read-only in the
+# confirmation list, never filled in. key -> (label, unit).
+VENT_UNMAPPED_NUMERIC = {
+    "tvSet": ("Set tidal volume", "mL"),
+    "rrSet": ("Set rate", "/min"),
+    "rrTotal": ("Total rate", "/min"),
+    "ppeak": ("Peak pressure", "cm H2O"),
+    "pplat": ("Plateau pressure", "cm H2O"),
+    "pmean": ("Mean airway pressure", "cm H2O"),
+    "minuteVolume": ("Minute volume", "L/min"),
+    "etco2": ("EtCO2", "mmHg"),
+}
+VENT_UNMAPPED_STR = {
+    "mode": ("Ventilator mode", ""),
+    "ieRatio": ("I:E ratio", ""),
+    "ventModel": ("Ventilator", ""),
+}
+
+
+FLOTRAC_PHOTO_SYSTEM = (
+    "You read a photo of an Edwards FloTrac / Vigileo (or HemoSphere) monitor screen for a brain-dead organ donor. "
+    "Return ONLY a JSON object of the form {\"values\": {...}, \"lessCertain\": [...]} — no other text. "
+    "Read the numbers as displayed, with their on-screen labels. "
+    "values uses these exact keys when visible: co (cardiac output, L/min), ci (cardiac index, L/min/m2), "
+    "sv (stroke volume, mL), svi (stroke volume index, mL/m2), svv (stroke volume variation, %), "
+    "svr (systemic vascular resistance, dynes-sec/cm5), map (mean arterial pressure, mmHg), hr (heart rate, bpm). "
+    "Values are numbers only. Omit any value you cannot read clearly — never guess. "
+    "lessCertain is a list of the keys above that you could read but are not fully sure of "
+    "(small or blurry digits, ambiguous labels) — those will be shown as less certain. "
+    "If nothing is readable, return {\"values\": {}, \"lessCertain\": []}."
+)
+
+# FloTrac values with no matching worksheet field: shown read-only in the
+# confirmation list, never filled in. key -> (label, unit).
+FLOTRAC_UNMAPPED_NUMERIC = {
+    "co": ("Cardiac output", "L/min"),
+    "ci": ("Cardiac index", "L/min/m²"),
+    "sv": ("Stroke volume", "mL"),
+    "svi": ("Stroke volume index", "mL/m²"),
+    "svr": ("Systemic vascular resistance", "dynes·sec/cm⁵"),
+}
+FLOTRAC_UNMAPPED_STR = {}
+
+# kind -> (numeric unmapped defs, string unmapped defs)
+UNMAPPED_DEFS = {
+    "vent": (VENT_UNMAPPED_NUMERIC, VENT_UNMAPPED_STR),
+    "flotrac": (FLOTRAC_UNMAPPED_NUMERIC, FLOTRAC_UNMAPPED_STR),
+}
+
+
+def claude_read_photo(image_b64, mime, kind="monitor"):
     """Vision call: read monitor / drip values from a photo. Returns raw reply text."""
+    system = {"vent": VENT_PHOTO_SYSTEM, "flotrac": FLOTRAC_PHOTO_SYSTEM}.get(kind, PHOTO_SYSTEM)
     messages = [{
         "role": "user",
         "content": [
@@ -342,7 +414,7 @@ def claude_read_photo(image_b64, mime):
     }]
     reply = None
     try:
-        reply = _anthropic_post(messages, use_surrogate=True, system=PHOTO_SYSTEM, max_tokens=1024)
+        reply = _anthropic_post(messages, use_surrogate=True, system=system, max_tokens=1024)
     except ImportError:
         pass
     except urllib.error.HTTPError as e:
@@ -351,7 +423,7 @@ def claude_read_photo(image_b64, mime):
     except Exception:
         pass
     if not reply and os.environ.get("ANTHROPIC_API_KEY"):
-        reply = _anthropic_post(messages, use_surrogate=False, system=PHOTO_SYSTEM, max_tokens=1024)
+        reply = _anthropic_post(messages, use_surrogate=False, system=system, max_tokens=1024)
     if not reply:
         raise RuntimeError("assistant_not_connected")
     return reply
@@ -543,7 +615,7 @@ async def chat(request: Request, authorization: str = Header(None)):
 PHOTO_VALUE_KEYS = (
     "artSbp", "artDbp", "cuffSbp", "cuffDbp", "map", "hr", "spo2", "cvp",
     "peep", "tv", "fio2", "pao2", "paco2", "ph", "na", "k", "lactate",
-    "glucose", "uo", "lvef", "sf",
+    "glucose", "uo", "lvef", "sf", "svv",
 )
 
 
@@ -563,8 +635,11 @@ async def photo_read(request: Request, authorization: str = Header(None)):
         return JSONResponse({"ok": False, "error": "Photo must be JPEG, PNG, WebP, or GIF."})
     if len(b64) > 8_000_000:
         return JSONResponse({"ok": False, "error": "Photo is too large. Take a closer crop instead."})
+    kind = data.get("kind") or "monitor"
+    if kind not in ("monitor", "vent", "flotrac"):
+        kind = "monitor"
     try:
-        reply = claude_read_photo(b64, mime)
+        reply = claude_read_photo(b64, mime, kind=kind)
     except Exception:
         return JSONResponse(ASSISTANT_NOT_CONNECTED)
     try:
@@ -583,6 +658,25 @@ async def photo_read(request: Request, authorization: str = Header(None)):
         v = values.get(key)
         if isinstance(v, (int, float)) and v == v:
             clean_values[key] = v
+    # Vent / FloTrac photos: values with no worksheet field are shown
+    # read-only in the confirmation list, never filled in. "Less certain"
+    # keys start unticked.
+    clean_unmapped = []
+    clean_less_certain = []
+    if kind in UNMAPPED_DEFS:
+        num_defs, str_defs = UNMAPPED_DEFS[kind]
+        for key, (label, unit) in num_defs.items():
+            v = values.get(key)
+            if isinstance(v, (int, float)) and v == v:
+                clean_unmapped.append({"key": key, "label": label, "value": v, "unit": unit})
+        for key, (label, unit) in str_defs.items():
+            v = values.get(key)
+            if isinstance(v, str) and v.strip():
+                clean_unmapped.append({"key": key, "label": label, "value": v.strip()[:40], "unit": unit})
+        known_keys = set(PHOTO_VALUE_KEYS) | set(num_defs) | set(str_defs)
+        less = parsed.get("lessCertain") or []
+        if isinstance(less, list):
+            clean_less_certain = [k for k in less if isinstance(k, str) and k in known_keys]
     drips = parsed.get("drips") or []
     if not isinstance(drips, list):
         drips = []
@@ -596,7 +690,10 @@ async def photo_read(request: Request, authorization: str = Header(None)):
             "amount": amt if isinstance(amt, (int, float)) else None,
             "unit": (str(d.get("unit") or "")[:20] or None),
         })
-    return {"ok": True, "values": clean_values, "drips": clean_drips}
+    if kind != "monitor":
+        clean_drips = []  # ventilator / FloTrac photos have no drip labels
+    return {"ok": True, "values": clean_values, "drips": clean_drips,
+            "unmapped": clean_unmapped, "lessCertain": clean_less_certain}
 
 
 @app.post("/api/handoff")

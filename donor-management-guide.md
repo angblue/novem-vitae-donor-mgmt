@@ -145,7 +145,7 @@ Crystalloid is 0.9% saline or Ringer's lactate; 5% albumin 250–500 mL may be p
 
 ### Recheck
 
-Reassess MAP, CVP, urine output, and lactate 30–60 minutes after the challenge. If MAP rises above 65 and urine output above 0.5 mL/kg/h, preload was the problem. If MAP stays below 60 with CVP now 8–12, the problem is afterload — add a vasopressor (§4).
+Reassess MAP, CVP, urine output, and lactate 30–60 minutes after the challenge. If MAP rises above 65 and urine output above 0.5 mL/kg/h, preload was the problem. If MAP stays below 60 with CVP now 8–12, the problem is afterload — add a vasopressor, or titrate the one already running (§4).
 
 ---
 
@@ -153,10 +153,10 @@ Reassess MAP, CVP, urine output, and lactate 30–60 minutes after the challenge
 
 ### The first-line disagreement — state both positions
 
-The sources do not agree on the first-line pressor. **Angela's ruling, Dec 1, 2026 — this guide picks a winner for practice:** norepinephrine (levo) is the first-line alpha agonist for MAP support (the 2025 US position). Vasopressin is for DI only — never started for BP support.
+The sources do not agree on the first-line pressor. **Angela's ruling, Dec 1, 2026 — this guide picks a winner for practice:** norepinephrine (levo) is the first-line alpha agonist for MAP support (the 2025 US position). Vasopressin is for DI only — never started for BP support. If Neo-Synephrine is already running, titrate it rather than switching solely for first-line preference (Angela, Dec 1, 2026) — see the titration rule in the agents table below.
 
 - **Canadian orders, 2020 (A6, A7):** vasopressin first-line, 2–2.4 U/h. **Avoid dopamine at any dose.**
-- **2025 US review (A10):** norepinephrine first-line. Low-dose dopamine is a kidney-transplant option. Avoid epinephrine and phenylephrine **as sole pressors**.
+- **2025 US review (A10):** norepinephrine first-line. Low-dose dopamine is a kidney-transplant option. Avoid epinephrine and phenylephrine **as sole pressors**. (Angela's practice exception, Dec 1, 2026: if Neo-Synephrine is already running, titrate it rather than switching — see the titration rule below.)
 - **Powner, 2004 (A8):** dopamine first (5 mcg/kg/min, titrate, max 10), then add norepinephrine 0.5 mcg/kg/min, titrate to max 2.5. This is a 2004-era position that the 2020 Canadian guideline explicitly rejects — do not recommend dopamine-first.
 
 Vasopressin does raise blood pressure as well as treat DI (which occurs in up to 80% of brain-dead donors, A10) — but per Angela's Dec 1, 2026 ruling it is DI-only in this practice and is never started for BP support. If it is already running for DI, the BP effect is a welcome added benefit, not a reason to start it for pressure. Escalate the choice to the AOC or medical director when the donor is on multiple pressors.
@@ -169,7 +169,7 @@ Vasopressin does raise blood pressure as well as treat DI (which occurs in up to
 | **Norepinephrine** | Pressor (tone) — FIRST-LINE alpha agonist | First-line per Angela's Dec 1, 2026 ruling (2025 US position). Ceiling: low-dose ≤1 mcg/kg/min (DMG). Start dose: not yet ruled — do not invent one. | A6, A10 | Associated with improved pancreas graft survival (HR 0.77) (A10). Pediatric second-line 0.05–0.1 mcg/kg/min (A7); caution above 0.2 mcg/kg/min in children (A13). |
 | **Dopamine** | Pressor (historical first-line) | **Avoid at any dose** (Canadian). Low-dose is a kidney-transplant option per the 2025 review; as sole pressor it was associated with higher 1-year mortality in heart recipients (OR 1.11) (A10). DMG "low-dose" definition: ≤10 mcg/kg/min (A3). | A6, A7, A10, C15 | Dopamine-first is a superseded 2004 position (C15). Never recommend it as a first-line pressor. |
 | **Epinephrine** | Pressor / inotrope | **Avoid as sole pressor** | A10 | As sole pressor, associated with higher 1-year mortality in heart recipients (OR 1.59) and delayed graft function in kidneys (A10). Pediatric range 0.01–1 mcg/kg/min (A11). |
-| **Phenylephrine** | Pressor (tone) | **Avoid as sole pressor** | A10 | As sole pressor, associated with delayed graft function in kidneys (A10). DMG "low-dose" definition: ≤1 mcg/kg/min (A3). Pediatric range 0.1–0.5 mcg/kg/min (A11). |
+| **Phenylephrine (Neo-Synephrine)** | Pressor (tone) | **Titrate by 20 mcg/min steps; max 200 mcg/min; at max add a second pressor (levo first-line for the new one)** (Angela, Dec 1, 2026) | A10 | Literature discourages it as a sole pressor (delayed graft function in kidneys, A10) — but if neo is already running, titrate it rather than switching solely for first-line preference (Angela, Dec 1, 2026). When MAP is low on a pressor, the choice is give fluid (if the tank is empty) or go up on the pressor. DMG "low-dose" definition: ≤1 mcg/kg/min (A3). Pediatric range 0.1–0.5 mcg/kg/min (A11). |
 | **Dobutamine** | Inotrope (squeeze) — the beta agonist for a contractility problem | Adult: start 0.5–1 mcg/kg/min, titrate every few minutes by response; usual 2–20 mcg/kg/min; max 40 mcg/kg/min (FDA label, approved by Angela Dec 1, 2026). Onset 1–2 min; full effect of a rate change up to 10 min. Pediatric range 2–20 mcg/kg/min (A11). | A8, A11 | The inotrope for a contractility problem (§2). Powner's logic: low LVSWI → positive inotrope (A8). |
 | **Milrinone** | Inotrope | Pediatric 0.25–0.75 mcg/kg/min, with a 50–75 mcg/kg loading dose (A11). No public adult dose stated in the library. | A11 | Per-etiology inotrope in the Canadian orders (A6, A7). |
 | **Hydrocortisone** | Adjunct for vasopressor dependence | 50 mg IV q6h (Canadian) | A6, A7 | Distinct from the high-dose methylprednisolone in the HRT bundle (§7). |

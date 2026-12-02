@@ -128,6 +128,8 @@ Hypovolemia is the most common cause of hypotension after brain death, and fluid
 
 ### How much — and the honest limit on the numbers
 
+**Angela's ruling (Dec 1, 2026): start fluids at 500 mL/hr; if the donor needs more, go to 1 L/hr — LR or NS, or whatever Novi suggests or the coordinator judges appropriate.**
+
 Modern sources say "fluid challenge" without a fixed volume. The **only public volume table** is Powner's 2004 table (A8), which is 2004-era and is carried here flagged as such:
 
 | CVP or PAOP | Challenge volume (crystalloid) |
@@ -166,7 +168,7 @@ Vasopressin does raise blood pressure as well as treat DI (which occurs in up to
 | Drug | Role | Dose (adult, unless stated) | Source | Notes |
 |---|---|---|---|---|
 | **Vasopressin** | DI treatment — NOT a BP pressor in this practice | Max 2.4 U/h for DI (Angela, Dec 1, 2026) — NOT part of the HRT bundle for BP support | A6, A21 | **Angela's ruling, Dec 1, 2026: DI only — never start for BP support; max 2.4 U/h.** See §10 for DI dosing. Pediatric units are a safety trap — see §12. |
-| **Norepinephrine** | Pressor (tone) — FIRST-LINE alpha agonist | First-line per Angela's Dec 1, 2026 ruling (2025 US position). Ceiling: low-dose ≤1 mcg/kg/min (DMG). Start dose: not yet ruled — do not invent one. | A6, A10 | Associated with improved pancreas graft survival (HR 0.77) (A10). Pediatric second-line 0.05–0.1 mcg/kg/min (A7); caution above 0.2 mcg/kg/min in children (A13). |
+| **Norepinephrine** | Pressor (tone) — FIRST-LINE alpha agonist | First-line per Angela's Dec 1, 2026 ruling (2025 US position). Ceiling: low-dose ≤1 mcg/kg/min (DMG). Start dose: 0.5 mcg/kg/min (Angela, Dec 1, 2026). | A6, A10 | Associated with improved pancreas graft survival (HR 0.77) (A10). Pediatric second-line 0.05–0.1 mcg/kg/min (A7); caution above 0.2 mcg/kg/min in children (A13). |
 | **Dopamine** | Pressor (historical first-line) | **Avoid at any dose** (Canadian). Low-dose is a kidney-transplant option per the 2025 review; as sole pressor it was associated with higher 1-year mortality in heart recipients (OR 1.11) (A10). DMG "low-dose" definition: ≤10 mcg/kg/min (A3). | A6, A7, A10, C15 | Dopamine-first is a superseded 2004 position (C15). Never recommend it as a first-line pressor. |
 | **Epinephrine** | Pressor / inotrope | **Avoid as sole pressor** | A10 | As sole pressor, associated with higher 1-year mortality in heart recipients (OR 1.59) and delayed graft function in kidneys (A10). Pediatric range 0.01–1 mcg/kg/min (A11). |
 | **Phenylephrine (Neo-Synephrine)** | Pressor (tone) | **Titrate by 20 mcg/min steps; max 200 mcg/min; at max add a second pressor (levo first-line for the new one)** (Angela, Dec 1, 2026) | A10 | Literature discourages it as a sole pressor (delayed graft function in kidneys, A10) — but if neo is already running, titrate it rather than switching solely for first-line preference (Angela, Dec 1, 2026). When MAP is low on a pressor, the choice is give fluid (if the tank is empty) or go up on the pressor. DMG "low-dose" definition: ≤1 mcg/kg/min (A3). Pediatric range 0.1–0.5 mcg/kg/min (A11). |

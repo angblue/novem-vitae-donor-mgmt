@@ -192,6 +192,14 @@
   .wb-coord input:focus{outline:none;border-bottom-color:var(--navy)}
   body.bedside .whiteboard{background:#16222f;border-color:#2c3d52}
   body.bedside .wb-number,body.bedside .wb-optn,body.bedside .wb-date,body.bedside .wb-coord input{color:#d7e5ef}
+  /* Closed-case banner + close-case modal rows (learning loop). */
+  .closed-banner{border:1px solid #9db894;background:#f2f6f0;color:#3d6b34;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;margin:0 0 16px}
+  body.bedside .closed-banner{background:#1d2f22;border-color:#2c4a34;color:#d7e5ef}
+  .outcome-row{display:flex;gap:10px;align-items:center;margin:8px 0}
+  .outcome-row label{flex:0 0 90px;font-size:14px;font-weight:600;color:var(--navy)}
+  .outcome-row select{flex:1;min-width:0}
+  .share-optin{display:flex;gap:8px;align-items:flex-start;margin:14px 0 4px;font-size:14px;cursor:pointer}
+  .share-optin input{margin-top:2px}
   .steps{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
   .step{flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:14px;color:var(--muted)}
   .step b{display:block;color:var(--navy);font-size:14px}
@@ -330,6 +338,7 @@
         <div class="step" id="step-3"><b><span class="step-mark">3</span> · Review board</b>Check the organ board</div>
       </div>
 
+      <div id="d-closed-banner" class="closed-banner hidden"></div>
       <div class="whiteboard" id="d-whiteboard">
         <div class="wb-band" id="d-wb-band"></div>
         <div class="wb-body">
@@ -668,6 +677,14 @@
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0">
         <button type="button" class="btn-secondary" id="d-handoff-btn">📋 Handoff report</button>
+        <button type="button" class="btn-secondary" id="d-close-case-btn">Close case</button>
+      </div>
+
+      <div class="card" id="d-casestats-card">
+        <h3>What shared cases show</h3>
+        <p class="muted">Patterns from de-identified cases coordinators chose to share. Descriptive only — never guidance, never a substitute for the guide or OPTN policy.</p>
+        <div id="d-casestats-body"><p class="dash-note">Loading…</p></div>
+        <div style="margin-top:10px"><button type="button" class="btn-secondary" id="d-casestats-refresh">Refresh</button></div>
       </div>
       <div class="novi-send">
         <img src="/static/novi-cat.webp" alt="Novi the cat" class="novi-standalone">
@@ -719,6 +736,34 @@
               <button type="button" class="btn-ghost" id="d-handoff-close">Close</button>
             </div>
             <div id="d-handoff-code-wrap" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="handoff-modal hidden" id="d-closecase-modal">
+        <div class="handoff-card">
+          <div class="handoff-header">
+            <div class="handoff-eyebrow">Novem Vitae · Close case</div>
+            <h3 id="d-closecase-title">Close case</h3>
+            <hr class="handoff-rule">
+          </div>
+          <div class="handoff-body">
+            <p class="dash-note">Which organs were recovered / transplanted? Answer what you know — leave the rest blank.</p>
+            <div class="outcome-row"><label for="d-outcome-heart">Heart</label><select id="d-outcome-heart"><option value="">—</option><option value="recovered">Recovered</option><option value="not_recovered">Not recovered</option><option value="not_applicable">Not applicable</option></select></div>
+            <div class="outcome-row"><label for="d-outcome-lungs">Lungs</label><select id="d-outcome-lungs"><option value="">—</option><option value="recovered">Recovered</option><option value="not_recovered">Not recovered</option><option value="not_applicable">Not applicable</option></select></div>
+            <div class="outcome-row"><label for="d-outcome-liver">Liver</label><select id="d-outcome-liver"><option value="">—</option><option value="recovered">Recovered</option><option value="not_recovered">Not recovered</option><option value="not_applicable">Not applicable</option></select></div>
+            <div class="outcome-row"><label for="d-outcome-kidneys">Kidneys</label><select id="d-outcome-kidneys"><option value="">—</option><option value="recovered">Recovered</option><option value="not_recovered">Not recovered</option><option value="not_applicable">Not applicable</option></select></div>
+            <div style="margin-top:12px"><label for="d-closecase-notes" style="font-size:14px;font-weight:600;color:var(--navy)">Case notes (optional)</label>
+            <textarea id="d-closecase-notes" placeholder="Kept on this device only — never shared." style="width:100%;min-height:64px;margin-top:6px"></textarea></div>
+            <div id="d-closecase-share-row">
+              <label class="share-optin"><input type="checkbox" id="d-closecase-share"> <span><b>Share this de-identified case to improve Novi</b></span></label>
+              <p class="dash-note">Shares numbers and outcomes only — therapy-response pairs and which organs were recovered. Never shared: OPTN ID, names, dates, hospital, photos, or your notes. Nothing is sent unless you tick this box and close the case.</p>
+            </div>
+            <div id="d-closecase-already" class="dash-note hidden">Already shared — this case's de-identified numbers are in the shared set.</div>
+            <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+              <button type="button" class="btn-primary" id="d-closecase-confirm">Close case</button>
+              <button type="button" class="btn-ghost" id="d-closecase-cancel">Cancel</button>
+            </div>
+            <div id="d-closecase-msg" style="margin-top:12px"></div>
           </div>
         </div>
       </div>
@@ -1512,7 +1557,8 @@ function newDonorRecord() {
     id: 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
     optnId: '', colorIdx: nextColorIdx(), coordinator: '',
     fields: {}, checks: {}, pressors: [], pmh: [],
-    readings: [], interventions: [], recheckDue: null, recheckMins: 30
+    readings: [], interventions: [], recheckDue: null, recheckMins: 30,
+    closed: null, sharedCaseId: null, lastClose: null
   };
 }
 function nextColorIdx() {
@@ -1562,6 +1608,7 @@ function loadFormFrom(d) {
   renderDonorChips();
   renderReadings();
   renderInterventions();
+  renderClosedState();
   updateRecheckChip();
   updateDashboard();
 }
@@ -1578,7 +1625,7 @@ function renderDonorChips() {
     const dot = document.createElement('span');
     dot.className = 'dot'; dot.style.background = c.hex;
     const label = document.createElement('span');
-    label.textContent = d.optnId ? 'OPTN ' + d.optnId : 'Donor ' + (i + 1);
+    label.textContent = (d.optnId ? 'OPTN ' + d.optnId : 'Donor ' + (i + 1)) + (d.closed ? ' · Closed' : '');
     b.append(dot, label);
     b.addEventListener('click', () => switchDonor(d.id));
     wrap.appendChild(b);
@@ -1637,6 +1684,7 @@ function loadDash() {
   try { activeDonorId = localStorage.getItem(ACTIVE_DONOR_KEY); } catch (e) {}
   if (!donors.some(d => d.id === activeDonorId)) activeDonorId = donors[0].id;
   loadFormFrom(activeDonor());
+  loadCaseStats();
 }
 function resetDash() {
   // "New case" clears the active donor's worksheet, not the whole list.
@@ -1644,6 +1692,7 @@ function resetDash() {
   if (!d) return;
   d.fields = {}; d.checks = {}; d.pressors = []; d.pmh = [];
   d.readings = []; d.interventions = []; d.recheckDue = null; d.optnId = ''; d.coordinator = '';
+  d.closed = null; d.sharedCaseId = null; d.lastClose = null;
   persistDonors();
   loadFormFrom(d);
 }
@@ -2013,6 +2062,220 @@ function renderInterventions() {
   });
 }
 
+/* ---- Learning loop: therapy-response pairs, case close, opt-in sharing ----
+   Default is NO sharing. A case is shared only when the coordinator ticks
+   the opt-in box on the case-close screen. What may be shared, de-identified
+   only: therapy-response pairs (intervention + readings before/after, relative
+   timing) and case-close outcomes. NEVER shared: OPTN ID, names, dates,
+   hospital, photos, free-text notes. Identifiers are stripped here, on the
+   client, before anything is sent; the server validates the payload shape
+   strictly and rejects identifier-shaped fields. */
+const SHARE_SCHEMA_VERSION = 1;
+const SHARE_AGREEMENT_VERSION = 1;
+/* Quick-add intervention text -> therapy type. Labs / echo are not
+   therapies, and free-text notes are never shared, so only these four
+   produce therapy-response pairs. */
+const THERAPY_TYPES = {
+  'Fluid bolus given': 'fluids',
+  'Pressor started': 'pressor_start',
+  'Pressor titrated': 'pressor_titrate',
+  'Vent change': 'vent_change'
+};
+const CASE_ORGANS = ['heart', 'lungs', 'liver', 'kidneys'];
+const SHARE_READING_KEYS = ['map', 'cvp', 'hr', 'spo2', 'uo', 'pf', 'na', 'k', 'lactate'];
+
+function interventionType(text) { return THERAPY_TYPES[(text || '').trim()] || null; }
+
+function computeTherapyPairs(d) {
+  const readings = (d.readings || []).slice().sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+  const pairs = [];
+  if (!readings.length) return pairs;
+  const firstTs = Date.parse(readings[0].ts);
+  (d.interventions || []).forEach(iv => {
+    const type = interventionType(iv.text);
+    if (!type) return; // labs, echo, free text: not a classifiable therapy
+    const t = Date.parse(iv.ts);
+    if (!Number.isFinite(t) || !Number.isFinite(firstTs)) return;
+    let before = null;
+    for (const r of readings) { if (Date.parse(r.ts) <= t) before = r; else break; }
+    let after = null;
+    for (const r of readings) {
+      const rt = Date.parse(r.ts);
+      if (rt > t && rt - t <= 3600000) { after = r; break; }
+    }
+    if (!before || !after) return; // no measured response — no pair
+    const num = (r, k) => (r && typeof r[k] === 'number' && Number.isFinite(r[k])) ? r[k] : null;
+    const b = {}, a = {};
+    SHARE_READING_KEYS.forEach(k => {
+      const bv = num(before, k), av = num(after, k);
+      if (bv !== null) b[k] = bv;
+      if (av !== null) a[k] = av;
+    });
+    let responded = null;
+    if (type === 'vent_change') {
+      if (b.pf !== undefined && a.pf !== undefined) responded = a.pf > b.pf;
+    } else {
+      if (b.map !== undefined && a.map !== undefined) responded = (a.map - b.map) >= 10;
+    }
+    pairs.push({
+      type,
+      tHrs: Math.round(((t - firstTs) / 3600000) * 10) / 10,
+      before: b, after: a, responded
+    });
+  });
+  return pairs;
+}
+
+function newCaseId() {
+  try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+  const h = () => Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0');
+  return h() + '-' + h().slice(0, 4) + '-4' + h().slice(1, 4) + '-' + h().slice(0, 4) + '-' + h() + h().slice(0, 4);
+}
+
+/* The share payload carries numbers + outcomes only. No OPTN ID, no
+   coordinator, no dates (relative hours only), no free text, no notes. */
+function buildSharePayload(d, outcomes) {
+  const cleanOutcomes = {};
+  CASE_ORGANS.forEach(o => {
+    const v = outcomes ? outcomes[o] : '';
+    if (v === 'recovered' || v === 'not_recovered' || v === 'not_applicable') cleanOutcomes[o] = v;
+  });
+  return {
+    caseId: d.sharedCaseId || newCaseId(),
+    schemaVersion: SHARE_SCHEMA_VERSION,
+    agreementVersion: SHARE_AGREEMENT_VERSION,
+    pairs: computeTherapyPairs(d),
+    outcomes: cleanOutcomes
+  };
+}
+
+function renderClosedState() {
+  const d = activeDonor();
+  const banner = $('d-closed-banner');
+  const btn = $('d-close-case-btn');
+  if (!banner || !btn) return;
+  if (!d || !d.closed) {
+    banner.classList.add('hidden'); banner.textContent = '';
+    btn.textContent = 'Close case';
+    return;
+  }
+  btn.textContent = 'Reopen case';
+  let when = '';
+  try { when = d.closed.closedAt ? new Date(d.closed.closedAt).toLocaleDateString() : ''; } catch (e) {}
+  banner.classList.remove('hidden');
+  banner.textContent = 'Case closed' + (when ? ' ' + when : '') + ' — outcomes recorded.' +
+    (d.closed.shared ? ' Shared ✓ (de-identified numbers only).' : ' Not shared — nothing left this device.');
+}
+
+function openCloseCase() {
+  const d = activeDonor();
+  if (!d) return;
+  const n = donors.indexOf(d) + 1;
+  $('d-closecase-title').textContent = 'Close case — ' + (d.optnId ? 'OPTN ' + d.optnId : 'Donor ' + n);
+  /* Restore previously recorded outcomes/notes when re-closing after a
+     reopen, so the coordinator never has to re-enter them. */
+  const prevOutcomes = (d.closed && d.closed.outcomes) || (d.lastClose && d.lastClose.outcomes) || {};
+  const prevNotes = (d.closed && d.closed.notes) || (d.lastClose && d.lastClose.notes) || '';
+  CASE_ORGANS.forEach(o => {
+    $('d-outcome-' + o).value = prevOutcomes[o] || '';
+  });
+  $('d-closecase-notes').value = prevNotes;
+  if (d.sharedCaseId) {
+    $('d-closecase-share-row').classList.add('hidden');
+    $('d-closecase-already').classList.remove('hidden');
+  } else {
+    $('d-closecase-share-row').classList.remove('hidden');
+    $('d-closecase-already').classList.add('hidden');
+  }
+  $('d-closecase-share').checked = false; // unchecked by default — always
+  $('d-closecase-msg').textContent = '';
+  $('d-closecase-modal').classList.remove('hidden');
+}
+
+async function confirmCloseCase() {
+  const d = activeDonor();
+  if (!d) return;
+  const outcomes = {};
+  CASE_ORGANS.forEach(o => { outcomes[o] = $('d-outcome-' + o).value || ''; });
+  const notes = $('d-closecase-notes').value || '';
+  const msg = $('d-closecase-msg');
+  const shareRow = $('d-closecase-share-row');
+  const share = !shareRow.classList.contains('hidden') && $('d-closecase-share').checked;
+  if (share) {
+    msg.textContent = 'Sharing the de-identified case…';
+    let payload;
+    try {
+      payload = buildSharePayload(d, outcomes);
+      const res = await api('/api/share-case', {method: 'POST', body: JSON.stringify(payload)});
+      if (!res.body.ok) { msg.textContent = 'Could not share: ' + (res.body.error || 'try again.'); return; }
+      d.sharedCaseId = res.body.caseId || payload.caseId;
+    } catch (e) {
+      msg.textContent = 'Could not reach the server — nothing was shared. Try again, or Cancel to close without sharing.';
+      return;
+    }
+    d.closed = {outcomes, notes, closedAt: new Date().toISOString(), shared: true};
+  } else {
+    d.closed = {outcomes, notes, closedAt: new Date().toISOString(), shared: !!(d.closed && d.closed.shared)};
+  }
+  d.lastClose = d.closed; // reopening later restores these answers
+  persistDonors();
+  renderClosedState();
+  renderDonorChips();
+  loadCaseStats();
+  $('d-closecase-modal').classList.add('hidden');
+}
+
+function reopenCase() {
+  const d = activeDonor();
+  if (!d || !d.closed) return;
+  d.lastClose = d.closed; // keep the recorded outcomes/notes for re-closing
+  d.closed = null; // shared numbers stay shared — they carry no way back to this donor
+  persistDonors();
+  renderClosedState();
+  renderDonorChips();
+}
+
+/* ---- What shared cases show (aggregates, for Angela's review) ---- */
+function renderCaseStatsHtml(s) {
+  if (!s || !s.cases) return '<p class="dash-note">No cases shared yet — when a coordinator opts a case in at close, the patterns will show here.</p>';
+  const lines = [];
+  lines.push('<p><b>' + s.cases + ' shared case' + (s.cases === 1 ? '' : 's') + '</b> · dataset version ' + (s.datasetVersion || 1) + '</p>');
+  const labels = {
+    fluids: ['Fluid bolus', 'MAP rose ≥10 mmHg within 60 min'],
+    pressor_start: ['Pressor started', 'MAP rose ≥10 mmHg within 60 min'],
+    pressor_titrate: ['Pressor titrated', 'MAP rose ≥10 mmHg within 60 min'],
+    vent_change: ['Vent change', 'P:F improved']
+  };
+  Object.keys(labels).forEach(t => {
+    const st = (s.types || {})[t];
+    if (!st || !st.pairs) return;
+    const rate = st.evaluable
+      ? Math.round((st.responded / st.evaluable) * 100) + '% (' + st.responded + ' of ' + st.evaluable + ' evaluable)'
+      : 'no evaluable pairs yet';
+    lines.push('<p><b>' + labels[t][0] + ':</b> ' + labels[t][1] + ' in ' + rate + ' · ' + st.pairs + ' pair' + (st.pairs === 1 ? '' : 's') + ' from ' + st.cases + ' case' + (st.cases === 1 ? '' : 's') + '.</p>');
+  });
+  const obits = [];
+  ['heart', 'lungs', 'liver', 'kidneys'].forEach(o => {
+    const oo = (s.outcomes || {})[o];
+    if (oo && oo.answered) obits.push(o.charAt(0).toUpperCase() + o.slice(1) + ' recovered in ' + oo.recovered + ' of ' + oo.answered + ' answered');
+  });
+  if (obits.length) lines.push('<p><b>Outcomes:</b> ' + obits.join('; ') + '.</p>');
+  lines.push('<p class="dash-note">Descriptive only — patterns from shared cases, never guidance. The guide and OPTN policy still govern.</p>');
+  return lines.join('');
+}
+
+async function loadCaseStats() {
+  const body = $('d-casestats-body');
+  if (!body) return;
+  try {
+    const res = await api('/api/case-stats');
+    if (!res.body.ok) { body.innerHTML = '<p class="dash-note">Could not load shared-case stats.</p>'; return; }
+    body.innerHTML = renderCaseStatsHtml(res.body);
+  } catch (e) {
+    body.innerHTML = '<p class="dash-note">Could not reach the server.</p>';
+  }
+}
+
 /* ---- Shift handoff report + handover ---- */
 function handoffData() {
   const d = activeDonor();
@@ -2191,7 +2454,9 @@ function donorRecordForHandoff(d) {
     coordinator: d.coordinator || '',
     pressors: d.pressors, pmh: d.pmh, readings: d.readings,
     interventions: d.interventions, recheckDue: d.recheckDue,
-    recheckMins: d.recheckMins
+    recheckMins: d.recheckMins,
+    closed: d.closed || null, sharedCaseId: d.sharedCaseId || null,
+    lastClose: d.lastClose || null
   };
 }
 async function shareHandoff() {
@@ -2230,6 +2495,9 @@ async function receiveHandover() {
     nd.interventions = Array.isArray(rec.interventions) ? rec.interventions : [];
     nd.recheckDue = rec.recheckDue || null;
     nd.recheckMins = rec.recheckMins || 30;
+    nd.closed = (rec.closed && typeof rec.closed === 'object') ? rec.closed : null;
+    nd.sharedCaseId = typeof rec.sharedCaseId === 'string' ? rec.sharedCaseId : null;
+    nd.lastClose = (rec.lastClose && typeof rec.lastClose === 'object') ? rec.lastClose : null;
     if (nd.optnId) nd.fields['d-optn'] = nd.optnId;
     addDonorRecord(nd);
     msg.textContent = 'Donor ' + (nd.optnId ? 'OPTN ' + nd.optnId : '') + ' imported.';
@@ -2317,6 +2585,15 @@ $('d-interv-chips').addEventListener('click', (e) => {
 $('d-interv-add').addEventListener('click', () => { addIntervention($('d-interv-note').value); $('d-interv-note').value = ''; });
 $('d-interv-note').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addIntervention($('d-interv-note').value); $('d-interv-note').value = ''; } });
 $('d-handoff-btn').addEventListener('click', openHandoff);
+$('d-close-case-btn').addEventListener('click', () => {
+  const d = activeDonor();
+  if (d && d.closed) reopenCase();
+  else openCloseCase();
+});
+$('d-closecase-confirm').addEventListener('click', confirmCloseCase);
+$('d-closecase-cancel').addEventListener('click', () => $('d-closecase-modal').classList.add('hidden'));
+$('d-closecase-modal').addEventListener('click', (e) => { if (e.target === $('d-closecase-modal')) $('d-closecase-modal').classList.add('hidden'); });
+$('d-casestats-refresh').addEventListener('click', loadCaseStats);
 $('d-handoff-close').addEventListener('click', () => $('d-handoff-modal').classList.add('hidden'));
 $('d-handoff-modal').addEventListener('click', (e) => { if (e.target === $('d-handoff-modal')) $('d-handoff-modal').classList.add('hidden'); });
 $('d-handoff-share-sheet').addEventListener('click', shareHandoffSheet);

@@ -525,6 +525,11 @@
           </div>
           <p class="mon-note" id="d-flotrac-note"></p>
         </div>
+        <div class="monitor hidden" id="d-vent-panel">
+          <div class="mon-title"><span>Ventilator — photo values</span><span class="tag">Not live</span></div>
+          <div class="mon-grid" id="d-vent-grid"></div>
+          <p class="mon-note" id="d-vent-note"></p>
+        </div>
       </div>
 
       <div class="card">
@@ -1533,6 +1538,7 @@ function updateDashboard() {
   renderPressors();
   renderEchoCard(v);
   renderFlotrac();
+  renderVent();
   $('d-framework').innerHTML = frameworkRead(v, p);
   updateGuideSteps();
   updateStatusStrip();
@@ -1639,6 +1645,44 @@ function renderFlotrac() {
   $('d-flotrac-note').textContent = 'Values from your last FloTrac photo' + (when ? ' at ' + when : '') + ' — not live. A dash means the photo did not show that number.' + (lc.size ? ' “?” means Novi was less certain about that number.' : '');
 }
 
+/* Ventilator panel — stays hidden until a ventilator photo is applied,
+   like the FloTrac panel. Shows everything the photo read (mode, rates,
+   pressures, minute volume, I:E, EtCO2) plus static compliance, computed
+   as tidal volume ÷ (plateau − PEEP) from the photo's own numbers. */
+const VENT_CELLS = [
+  ['mode', 'Mode', ''], ['fio2', 'FiO₂', '%'], ['peep', 'PEEP', 'cm H₂O'],
+  ['tv', 'Tidal volume', 'mL'], ['rrSet', 'Set rate', '/min'], ['rrTotal', 'Total rate', '/min'],
+  ['ppeak', 'Peak pressure', 'cm H₂O'], ['pplat', 'Plateau pressure', 'cm H₂O'],
+  ['pmean', 'Mean airway pressure', 'cm H₂O'], ['minuteVolume', 'Minute volume', 'L/min'],
+  ['etco2', 'EtCO₂', 'mmHg'], ['ieRatio', 'I:E ratio', '']
+];
+function ventCompliance(vals) {
+  const tv = parseFloat(vals.tv), pp = parseFloat(vals.pplat), pe = parseFloat(vals.peep);
+  if (!(tv > 0) || !(pp > pe)) return null;
+  return Math.round(tv / (pp - pe));
+}
+function renderVent() {
+  const d = activeDonor(); if (!d) return;
+  const f = d.vent;
+  const vals = (f && f.values) || {};
+  const panel = $('d-vent-panel');
+  const comp = ventCompliance(vals);
+  const has = VENT_CELLS.some(([k]) => vals[k] !== null && vals[k] !== undefined && vals[k] !== '') || comp !== null;
+  if (!has) { panel.classList.add('hidden'); return; }
+  panel.classList.remove('hidden');
+  const lc = new Set((f && f.lessCertain) || []);
+  const cells = VENT_CELLS.map(([k, lab, unit]) => {
+    const v = vals[k];
+    const shown = (v === null || v === undefined || v === '') ? '—' : String(v) + (unit ? ' ' + unit : '') + (lc.has(k) ? ' ?' : '');
+    return '<div class="mon-cell"><div class="mon-label">' + esc(lab) + '</div><div class="mon-value' + (shown === '—' ? ' dim' : '') + '">' + esc(shown) + '</div></div>';
+  });
+  cells.push('<div class="mon-cell"><div class="mon-label">Compliance (static)</div><div class="mon-value' + (comp === null ? ' dim' : '') + '">' + (comp === null ? '—' : comp + ' mL/cmH₂O') + '</div></div>');
+  $('d-vent-grid').innerHTML = cells.join('');
+  const when = f.at ? new Date(f.at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
+  const model = vals.ventModel ? ' Ventilator: ' + vals.ventModel + '.' : '';
+  $('d-vent-note').textContent = 'Values from your last ventilator photo' + (when ? ' at ' + when : '') + ' — not live. A dash means the photo did not show that number.' + (lc.size ? ' “?” means Novi was less certain about that number.' : '') + ' Static compliance = tidal volume ÷ (plateau − PEEP). Low compliance can mean fluid overload or pneumonia.' + model;
+}
+
 /* Inpatient whiteboard — mounted on the wall above the bed, in its own
    wall zone so the patient stays fully visible below it. Blanket color
    band, donor number (position in the
@@ -1743,6 +1787,7 @@ function newDonorRecord() {
     readings: [], interventions: [], recheckDue: null, recheckMins: 30,
     echo: {solumedrol:false, t4:false, time:false, alerted:false, done:false, reechoDue:null},
     flotrac: null, /* last applied FloTrac photo read: {values:{svv,map,hr,co,ci,sv,svi,svr}, lessCertain:[keys], at:ms} */
+    vent: null, /* last applied ventilator photo read: {values:{...}, lessCertain:[keys], at:ms} */
     closed: null, sharedCaseId: null, lastClose: null
   };
 }
@@ -2174,6 +2219,24 @@ $('d-photo-apply').addEventListener('click', () => {
       ((photoRead.unmapped) || []).forEach(u => { vals[u.key] = String(u.value); });
       const lc = ((photoRead.lessCertain) || []).filter(k => vals[k] !== undefined);
       if (Object.keys(vals).length) { d.flotrac = {values: vals, lessCertain: lc, at: Date.now()}; persistDonors(); }
+    }
+  }
+  /* Vent photo: keep the read for the ventilator panel — the checked
+     fillable values as confirmed in the modal, plus the unmapped ones
+     (mode, rates, pressures, minute volume, I:E, EtCO2) that have no
+     worksheet field. Unchecked values are left out. */
+  if (photoKind === 'vent') {
+    const d = activeDonor();
+    if (d && photoRead) {
+      const vals = {};
+      box.querySelectorAll('input[type=checkbox][data-key]').forEach(chk => {
+        if (!chk.checked) return;
+        const inp = box.querySelector('input[type=text][data-key="' + chk.dataset.key + '"]');
+        if (inp) vals[chk.dataset.key] = inp.value.trim();
+      });
+      ((photoRead.unmapped) || []).forEach(u => { vals[u.key] = String(u.value); });
+      const lc = ((photoRead.lessCertain) || []).filter(k => vals[k] !== undefined);
+      if (Object.keys(vals).length) { d.vent = {values: vals, lessCertain: lc, at: Date.now()}; persistDonors(); }
     }
   }
   updateDashboard();

@@ -76,6 +76,30 @@ ASSISTANT_NOT_CONNECTED = {
     ),
 }
 
+# ---------------------------------------------------------------- learning loop
+# Novi learns from de-identified donor cases coordinators opt in to share.
+# Default is NO sharing. What may be shared: therapy-response pairs
+# (intervention + readings before/after it, relative timing only) and
+# case-close outcomes (which organs were recovered). NEVER shared: OPTN /
+# UNOS IDs, names, dates, hospital identifiers, photos, free text. The
+# client strips identifiers before sending; the server validates the
+# payload shape strictly (whitelist) and rejects identifier-shaped fields.
+# Mined patterns are descriptive evidence only — they never override the
+# guide or OPTN policy, and no guidance changes automatically.
+SHARE_SCHEMA_VERSION = 1
+SHARE_AGREEMENT_VERSION = 1
+SHARE_PAIR_TYPES = ("fluids", "pressor_start", "pressor_titrate", "vent_change")
+SHARE_READING_KEYS = ("map", "cvp", "hr", "spo2", "uo", "pf", "na", "k", "lactate")
+SHARE_OUTCOME_ORGANS = ("heart", "lungs", "liver", "kidneys")
+SHARE_OUTCOME_VALUES = ("recovered", "not_recovered", "not_applicable")
+# Any key shaped like an identifier is rejected outright, at any depth.
+SHARE_FORBIDDEN_KEYS = {
+    "optn", "optnid", "optn_id", "unos", "unosid", "unos_id",
+    "name", "names", "coordinator", "date", "dates", "closedat", "closed_at",
+    "notes", "note", "photo", "photos", "hospital", "facility", "email",
+    "mrn", "dob", "birthdate", "address", "phone",
+}
+
 # ---------------------------------------------------------------- db
 
 def get_db():
@@ -115,10 +139,48 @@ def init_db():
             expires_at TEXT,
             claimed_at TEXT NULL
         );
+        CREATE TABLE IF NOT EXISTS shared_cases (
+            case_id TEXT PRIMARY KEY,
+            schema_version INTEGER,
+            agreement_version INTEGER,
+            payload TEXT,
+            received_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS dataset_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        );
         """
     )
+    # Dataset version: bumps when the share schema changes (v1: == schema
+    # version). Only ever increases, so a downgraded deploy cannot rewind it.
+    try:
+        row = conn.execute(
+            "SELECT value FROM dataset_meta WHERE key = 'dataset_version'"
+        ).fetchone()
+        cur = int(row["value"]) if row and str(row["value"]).isdigit() else 0
+        if SHARE_SCHEMA_VERSION > cur:
+            conn.execute(
+                "INSERT OR REPLACE INTO dataset_meta (key, value) VALUES ('dataset_version', ?)",
+                (str(SHARE_SCHEMA_VERSION),),
+            )
+    except Exception:
+        pass
     conn.commit()
     conn.close()
+
+
+def dataset_version(conn):
+    """Current version of the shared-case dataset (provenance)."""
+    try:
+        row = conn.execute(
+            "SELECT value FROM dataset_meta WHERE key = 'dataset_version'"
+        ).fetchone()
+        if row and str(row["value"]).isdigit():
+            return int(row["value"])
+    except Exception:
+        pass
+    return SHARE_SCHEMA_VERSION
 
 
 init_db()
@@ -291,14 +353,16 @@ def _anthropic_post(messages, use_surrogate, system=None, max_tokens=4096):
     )
 
 
-def claude_reply(messages):
+def claude_reply(messages, system=None):
     """Try the connector surrogate first, then the env-var key.
 
     Raises RuntimeError("assistant_not_connected") when neither works.
+    `system` overrides the default system prompt (used to append the
+    shared-case evidence block); None keeps the default.
     """
     # (1) Connector surrogate.
     try:
-        return _anthropic_post(messages, use_surrogate=True)
+        return _anthropic_post(messages, use_surrogate=True, system=system)
     except ImportError:
         pass  # surrogate machinery unavailable; try the env key
     except urllib.error.HTTPError as e:
@@ -312,7 +376,7 @@ def claude_reply(messages):
     # (2) ANTHROPIC_API_KEY env var.
     if os.environ.get("ANTHROPIC_API_KEY"):
         try:
-            return _anthropic_post(messages, use_surrogate=False)
+            return _anthropic_post(messages, use_surrogate=False, system=system)
         except Exception:
             pass
 
@@ -582,6 +646,197 @@ def me(authorization: str = Header(None)):
     return user_public(require_auth(authorization))
 
 
+def _share_forbidden_scan(obj):
+    """True if any key anywhere in obj looks like an identifier."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            norm = str(k).lower().replace("_", "").replace("-", "")
+            if norm in SHARE_FORBIDDEN_KEYS:
+                return True
+            if _share_forbidden_scan(v):
+                return True
+    elif isinstance(obj, list):
+        for v in obj:
+            if _share_forbidden_scan(v):
+                return True
+    return False
+
+
+def _is_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+
+
+def validate_share_case(data):
+    """Strict whitelist validation of a shared-case payload.
+
+    Returns (clean_payload, None) or (None, error_message). Anything
+    identifier-shaped, any unknown field, any free text is rejected.
+    """
+    if not isinstance(data, dict):
+        return None, "Share payload must be an object."
+    allowed_top = {"caseId", "schemaVersion", "agreementVersion", "pairs", "outcomes"}
+    if set(data.keys()) - allowed_top:
+        return None, "Share payload has unexpected fields."
+    if _share_forbidden_scan(data):
+        return None, "Share payload contains identifier fields. Nothing identifiable may be shared."
+    case_id = data.get("caseId")
+    if (
+        not isinstance(case_id, str)
+        or not (8 <= len(case_id) <= 64)
+        or any(c not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-" for c in case_id)
+    ):
+        return None, "Share payload needs a valid case ID."
+    sv = data.get("schemaVersion")
+    if type(sv) is not int or sv != SHARE_SCHEMA_VERSION:
+        return None, "Share payload schema version is not current. Please update the app and try again."
+    av = data.get("agreementVersion")
+    if type(av) is not int or av != SHARE_AGREEMENT_VERSION:
+        return None, "Share payload agreement version is not current. Please update the app and try again."
+    pairs = data.get("pairs")
+    if not isinstance(pairs, list) or len(pairs) > 50:
+        return None, "Share payload pairs must be a list of at most 50."
+    clean_pairs = []
+    for p in pairs:
+        if not isinstance(p, dict) or set(p.keys()) != {"type", "tHrs", "before", "after", "responded"}:
+            return None, "Share payload pair has an unexpected shape."
+        if p["type"] not in SHARE_PAIR_TYPES:
+            return None, "Share payload pair has an unknown intervention type."
+        th = p["tHrs"]
+        if th is not None and (not _is_num(th) or th < 0 or th > 10000):
+            return None, "Share payload pair has an invalid time."
+        clean_before, clean_after = {}, {}
+        for which, dest in (("before", clean_before), ("after", clean_after)):
+            snap = p[which]
+            if not isinstance(snap, dict) or set(snap.keys()) - set(SHARE_READING_KEYS):
+                return None, "Share payload reading has unexpected fields."
+            for k, v in snap.items():
+                if not _is_num(v):
+                    return None, "Share payload reading values must be numbers."
+                dest[k] = v
+        resp = p["responded"]
+        if resp is not None and not isinstance(resp, bool):
+            return None, "Share payload response flag must be true, false, or null."
+        clean_pairs.append({
+            "type": p["type"], "tHrs": th,
+            "before": clean_before, "after": clean_after, "responded": resp,
+        })
+    outcomes = data.get("outcomes")
+    if not isinstance(outcomes, dict) or set(outcomes.keys()) - set(SHARE_OUTCOME_ORGANS):
+        return None, "Share payload outcomes have unexpected fields."
+    clean_outcomes = {}
+    for k, v in outcomes.items():
+        if v not in SHARE_OUTCOME_VALUES:
+            return None, "Share payload outcome has an unknown value."
+        clean_outcomes[k] = v
+    return {
+        "caseId": case_id,
+        "schemaVersion": SHARE_SCHEMA_VERSION,
+        "agreementVersion": SHARE_AGREEMENT_VERSION,
+        "pairs": clean_pairs,
+        "outcomes": clean_outcomes,
+    }, None
+
+
+def compute_case_stats(conn):
+    """Aggregates over shared cases only. Counts ride with every rate so
+    small samples stay visible. Empty when nothing has been shared."""
+    rows = conn.execute("SELECT case_id, payload FROM shared_cases").fetchall()
+    cases = 0
+    types = {
+        t: {"cases": set(), "pairs": 0, "evaluable": 0, "responded": 0}
+        for t in SHARE_PAIR_TYPES
+    }
+    outcomes = {
+        o: {"recovered": 0, "not_recovered": 0, "not_applicable": 0, "answered": 0}
+        for o in SHARE_OUTCOME_ORGANS
+    }
+    for row in rows:
+        try:
+            payload = json.loads(row["payload"])
+        except Exception:
+            continue
+        if not isinstance(payload, dict):
+            continue
+        cases += 1
+        for p in payload.get("pairs") or []:
+            t = p.get("type") if isinstance(p, dict) else None
+            if t not in types:
+                continue
+            types[t]["cases"].add(row["case_id"])
+            types[t]["pairs"] += 1
+            if p.get("responded") is not None:
+                types[t]["evaluable"] += 1
+                if p.get("responded") is True:
+                    types[t]["responded"] += 1
+        for o, v in (payload.get("outcomes") or {}).items():
+            if o in outcomes and v in SHARE_OUTCOME_VALUES:
+                outcomes[o][v] += 1
+                outcomes[o]["answered"] += 1
+    types_out = {}
+    for t, st in types.items():
+        rate = (st["responded"] / st["evaluable"]) if st["evaluable"] else None
+        types_out[t] = {
+            "cases": len(st["cases"]),
+            "pairs": st["pairs"],
+            "evaluable": st["evaluable"],
+            "responded": st["responded"],
+            "rate": rate,
+        }
+    return {"cases": cases, "types": types_out, "outcomes": outcomes}
+
+
+def build_case_evidence(stats, dataset_ver):
+    """The one evidence rule + the aggregate patterns, for Novi's context.
+
+    Patterns are descriptive evidence only — never guidance, never an
+    override of the guide or OPTN policy.
+    """
+    rule = (
+        "RULE — CASE EVIDENCE: The patterns below come from de-identified donor cases "
+        "shared by coordinators to improve this assistant. They describe what happened in "
+        "those cases. They are NOT guidance and NEVER override the guide or OPTN policy. "
+        "Cite them only with their counts, and only when relevant to the question. "
+        "If a pattern conflicts with the guide, follow the guide and say so."
+    )
+    if not stats or not stats.get("cases"):
+        return rule + "\nNo cases have been shared yet, so there is no case evidence. Do not invent patterns."
+    lines = [
+        rule,
+        "Shared cases: %d (dataset version %d)." % (stats["cases"], dataset_ver),
+    ]
+    labels = {
+        "fluids": ("Fluid bolus", "MAP rose \u226510 mmHg within 60 min"),
+        "pressor_start": ("Pressor started", "MAP rose \u226510 mmHg within 60 min"),
+        "pressor_titrate": ("Pressor titrated", "MAP rose \u226510 mmHg within 60 min"),
+        "vent_change": ("Vent change", "P:F improved"),
+    }
+    for t, (label, what) in labels.items():
+        st = (stats.get("types") or {}).get(t) or {}
+        if not st.get("pairs"):
+            continue
+        if st.get("evaluable"):
+            pct = round(100 * st["responded"] / st["evaluable"])
+            lines.append(
+                "- %s: %s in %d of %d evaluable pairs (%d%%), from %d cases."
+                % (label, what, st["responded"], st["evaluable"], pct, st["cases"])
+            )
+        else:
+            lines.append(
+                "- %s: %d pairs from %d cases, none evaluable yet."
+                % (label, st["pairs"], st["cases"])
+            )
+    obits = []
+    for o in SHARE_OUTCOME_ORGANS:
+        oo = (stats.get("outcomes") or {}).get(o) or {}
+        if oo.get("answered"):
+            obits.append(
+                "%s recovered in %d of %d answered" % (o, oo["recovered"], oo["answered"])
+            )
+    if obits:
+        lines.append("Outcomes: " + "; ".join(obits) + ".")
+    return "\n".join(lines)
+
+
 @app.post("/api/chat")
 async def chat(request: Request, authorization: str = Header(None)):
     user = require_active_seat(require_auth(authorization))
@@ -604,7 +859,25 @@ async def chat(request: Request, authorization: str = Header(None)):
         )
 
     try:
-        reply = claude_reply(messages)
+        # Shared-case evidence rides in the system prompt as descriptive
+        # context only — it never changes the 20 rules or the guide. If
+        # the stats read fails, the chat still works without evidence.
+        system = None
+        try:
+            conn = get_db()
+            try:
+                stats = compute_case_stats(conn)
+                dv = dataset_version(conn)
+            finally:
+                conn.close()
+            system = (
+                SYSTEM_PROMPT
+                + "\n\n--- EVIDENCE FROM SHARED CASES ---\n\n"
+                + build_case_evidence(stats, dv)
+            )
+        except Exception:
+            system = None
+        reply = claude_reply(messages, system=system)
     except Exception:
         return JSONResponse(ASSISTANT_NOT_CONNECTED)
     if not reply or not reply.strip():
@@ -789,6 +1062,72 @@ def claim_handoff(code: str, authorization: str = Header(None)):
     finally:
         conn.close()
     return {"ok": True, "donor": donor}
+
+
+@app.post("/api/share-case")
+async def share_case(request: Request, authorization: str = Header(None)):
+    """Store one de-identified shared case (opt-in only).
+
+    The client strips all identifiers before sending; this endpoint
+    validates the payload shape strictly and rejects anything
+    identifier-shaped. Re-sharing the same case ID is idempotent.
+    """
+    user = require_active_seat(require_auth(authorization))
+    try:
+        data = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Share payload must be JSON."})
+    try:
+        if len(json.dumps(data)) > 50_000:
+            return JSONResponse({"ok": False, "error": "Share payload is too large."})
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Share payload could not be read."})
+    clean, err = validate_share_case(data)
+    if err:
+        return JSONResponse({"ok": False, "error": err})
+    conn = get_db()
+    try:
+        existing = conn.execute(
+            "SELECT case_id FROM shared_cases WHERE case_id = ?",
+            (clean["caseId"],),
+        ).fetchone()
+        if existing:
+            return {"ok": True, "caseId": clean["caseId"], "duplicate": True}
+        conn.execute(
+            "INSERT INTO shared_cases (case_id, schema_version, agreement_version, payload, received_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (
+                clean["caseId"],
+                clean["schemaVersion"],
+                clean["agreementVersion"],
+                json.dumps(clean),
+                now_iso(),
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True, "caseId": clean["caseId"], "duplicate": False}
+
+
+@app.get("/api/case-stats")
+def case_stats(authorization: str = Header(None)):
+    """Aggregates over shared cases only — counts ride with every rate.
+    Empty aggregates (not errors) when nothing has been shared yet."""
+    user = require_active_seat(require_auth(authorization))
+    conn = get_db()
+    try:
+        stats = compute_case_stats(conn)
+        dv = dataset_version(conn)
+    finally:
+        conn.close()
+    return {
+        "ok": True,
+        "datasetVersion": dv,
+        "schemaVersion": SHARE_SCHEMA_VERSION,
+        "agreementVersion": SHARE_AGREEMENT_VERSION,
+        **stats,
+    }
 
 
 @app.post("/api/admin/issue-code")

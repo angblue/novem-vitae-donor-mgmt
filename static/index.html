@@ -176,6 +176,22 @@
   .donor-chip .dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
   .donor-chip.on{border-color:var(--c,#999);box-shadow:inset 0 0 0 1px var(--c,#999)}
   .donor-strip{height:8px;border-radius:8px;background:var(--donor-color);margin:14px 0 0}
+  /* Inpatient whiteboard — identity header above the bed. White board,
+     aluminum-style frame, marker lettering; the band is the donor's
+     blanket color. */
+  .whiteboard{background:#fff;border:4px solid #b9c4cc;border-radius:8px;overflow:hidden;margin:0 0 16px;box-shadow:0 1px 4px rgba(16,29,46,.12)}
+  .wb-band{height:14px;background:var(--donor-color,#3E7A4E)}
+  .wb-body{padding:10px 16px 12px}
+  .wb-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .wb-number{font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:28px;font-weight:700;color:var(--navy);line-height:1.1}
+  .wb-date{font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:16px;color:var(--ink);white-space:nowrap}
+  .wb-optn{font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:22px;color:var(--ink);margin-top:2px}
+  .wb-coord{display:flex;gap:8px;align-items:center;margin-top:6px}
+  .wb-coord label{font-size:13px;color:var(--muted);font-weight:600}
+  .wb-coord input{flex:1;min-width:0;border:none;border-bottom:2px dashed var(--steely);border-radius:0;padding:4px 2px;font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:18px;color:var(--ink);background:transparent}
+  .wb-coord input:focus{outline:none;border-bottom-color:var(--navy)}
+  body.bedside .whiteboard{background:#16222f;border-color:#2c3d52}
+  body.bedside .wb-number,body.bedside .wb-optn,body.bedside .wb-date,body.bedside .wb-coord input{color:#d7e5ef}
   .steps{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
   .step{flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:14px;color:var(--muted)}
   .step b{display:block;color:var(--navy);font-size:14px}
@@ -314,6 +330,21 @@
         <div class="step" id="step-3"><b><span class="step-mark">3</span> · Review board</b>Check the organ board</div>
       </div>
 
+      <div class="whiteboard" id="d-whiteboard">
+        <div class="wb-band" id="d-wb-band"></div>
+        <div class="wb-body">
+          <div class="wb-top">
+            <span class="wb-number" id="d-wb-number">Donor 1</span>
+            <span class="wb-date" id="d-wb-date"></span>
+          </div>
+          <div class="wb-optn" id="d-wb-optn">OPTN —</div>
+          <div class="wb-coord">
+            <label for="d-wb-coordinator">Coordinator</label>
+            <input type="text" id="d-wb-coordinator" placeholder="Coordinator name" autocomplete="off">
+          </div>
+        </div>
+      </div>
+
       <div class="card answer-card">
         <div class="framework" id="d-framework">Enter MAP and CVP to classify the problem: preload, afterload, or contractility. (Guide §2)</div>
         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -411,6 +442,10 @@
             <p class="mon-note">Trace is decorative — not a live rhythm.</p>
           </div>
         </div>
+        <div style="margin-top:14px;display:flex;gap:12px;align-items:center">
+          <img src="/static/flotrac.webp" id="d-flotrac-img" alt="FloTrac sensor and Vigileo monitor" style="width:132px;height:auto;border-radius:8px;flex:0 0 auto">
+          <p class="dash-note" style="margin:0">FloTrac / Vigileo — the arterial waveform monitor behind the SVV numbers below. The picture is a visual anchor, not a live reading.</p>
+        </div>
       </div>
 
       <div class="card">
@@ -438,7 +473,8 @@
           <div><label for="d-peep">PEEP (cm H₂O)</label><input type="number" id="d-peep" step="1" inputmode="numeric" placeholder="e.g. 8"></div>
           <div><label for="d-tv">Tidal volume (mL)</label><input type="number" id="d-tv" step="10" inputmode="numeric" placeholder="e.g. 500"></div>
           <div><label for="d-paco2">PaCO₂ (mmHg)</label><input type="number" id="d-paco2" step="1" inputmode="numeric" placeholder="e.g. 40"></div>
-        </div></div>
+        </div>
+        <div style="margin-top:10px"><button type="button" class="btn-secondary" id="d-vent-photo-btn">📷 Ventilator photo</button> <span class="dash-note">Snap the ventilator screen — check each number before it fills in.</span></div></div>
         <div class="vital-group"><h4>Labs</h4>
         <div class="dash-grid">
           <div><label for="d-uo">Urine output (mL/hr)</label><input type="number" id="d-uo" min="0" step="1" inputmode="numeric" placeholder="e.g. 24"></div>
@@ -472,6 +508,7 @@
             <label><input type="checkbox" id="d-svv-chest"> Closed chest</label>
           </div>
           <div><label for="d-svv">SVV (%)</label><input type="number" id="d-svv" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 18" style="width:120px;padding:10px 12px;font-size:16px;border:1px solid var(--steely);border-radius:8px"></div>
+          <div style="margin-top:10px"><button type="button" class="btn-secondary" id="d-flotrac-photo-btn">📷 FloTrac photo</button> <span class="dash-note">Snap the FloTrac / Vigileo screen — check each number before it fills in.</span></div>
           <p class="dash-note" id="d-svv-result" style="margin-top:10px">Enter an SVV value to check it.</p>
         </div>
         <div>
@@ -1375,6 +1412,21 @@ function updateDashboard() {
   updateStatusStrip();
   saveDash();
   updateDonorTitle();
+  updateWhiteboard();
+}
+
+/* Inpatient whiteboard — identity header for the active donor. Blanket
+   color band, donor number (position in the 5-donor list), OPTN ID, the
+   coordinator working this patient, and today's date. Updates on every
+   dashboard refresh, so switching donors repaints it. */
+function updateWhiteboard() {
+  const d = activeDonor();
+  const num = d ? donors.indexOf(d) + 1 : 1;
+  $('d-wb-number').textContent = 'Donor ' + num;
+  $('d-wb-optn').textContent = (d && d.optnId) ? 'OPTN ' + d.optnId : 'OPTN —';
+  $('d-wb-date').textContent = new Date().toLocaleDateString([], {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'});
+  const ci = $('d-wb-coordinator');
+  if (document.activeElement !== ci) ci.value = (d && d.coordinator) || '';
 }
 
 function buildCaseText() {
@@ -1458,7 +1510,7 @@ let lastRenderedOptn = null;
 function newDonorRecord() {
   return {
     id: 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
-    optnId: '', colorIdx: nextColorIdx(),
+    optnId: '', colorIdx: nextColorIdx(), coordinator: '',
     fields: {}, checks: {}, pressors: [], pmh: [],
     readings: [], interventions: [], recheckDue: null, recheckMins: 30
   };
@@ -1487,6 +1539,7 @@ function captureFormInto(d) {
   const optn = (d.fields['d-optn'] || '').trim().toUpperCase();
   d.optnId = optn;
   if (optn) d.fields['d-optn'] = optn;
+  d.coordinator = ($('d-wb-coordinator').value || '').trim();
 }
 function applyDonorColor(d) {
   const c = DONOR_COLORS[d.colorIdx] || DONOR_COLORS[0];
@@ -1494,6 +1547,9 @@ function applyDonorColor(d) {
 }
 function loadFormFrom(d) {
   DASH_FIELDS.forEach(id => { $(id).value = (d.fields && d.fields[id] !== undefined) ? d.fields[id] : ''; });
+  /* The coordinator input is not a DASH_FIELD, so restore it here — before
+     updateDashboard's saveDash re-captures it into the record. */
+  $('d-wb-coordinator').value = (d.coordinator || '');
   if (!$('d-map-source').value) $('d-map-source').value = 'art';
   DASH_CHECKS.forEach(id => { $(id).checked = !!(d.checks && d.checks[id]); });
   pressors = (d.pressors || []).slice(); renderPressors();
@@ -1587,7 +1643,7 @@ function resetDash() {
   const d = activeDonor();
   if (!d) return;
   d.fields = {}; d.checks = {}; d.pressors = []; d.pmh = [];
-  d.readings = []; d.interventions = []; d.recheckDue = null; d.optnId = '';
+  d.readings = []; d.interventions = []; d.recheckDue = null; d.optnId = ''; d.coordinator = '';
   persistDonors();
   loadFormFrom(d);
 }
@@ -1595,6 +1651,14 @@ function resetDash() {
 DASH_FIELDS.forEach(id => {
   $(id).addEventListener('input', updateDashboard);
   $(id).addEventListener('change', updateDashboard);
+});
+/* Whiteboard coordinator — per donor, saved on the donor record (not a
+   DASH_FIELD). Persists immediately so it survives switching and sessions. */
+$('d-wb-coordinator').addEventListener('input', () => {
+  const d = activeDonor();
+  if (!d) return;
+  d.coordinator = $('d-wb-coordinator').value.trim();
+  persistDonors();
 });
 $('d-pressor-select').addEventListener('change', () => {
   $('d-pressor-other').classList.toggle('hidden', $('d-pressor-select').value !== 'other');
@@ -1664,17 +1728,61 @@ const PHOTO_FIELDS = [
   {key:'lvef', field:'d-lvef', label:'LVEF', unit:'%'},
   {key:'sf', field:'d-sf', label:'Shortening fraction', unit:'%'},
 ];
+/* Vent photo: only the values that have a worksheet field. Everything else
+   the vent shows (mode, rates, pressures, EtCO2, ...) comes back as
+   read-only "unmapped" rows — shown, never filled in. */
+const VENT_PHOTO_FIELDS = [
+  {key:'fio2', field:'d-fio2', label:'FiO₂', unit:'%'},
+  {key:'peep', field:'d-peep', label:'PEEP', unit:'cm H₂O'},
+  {key:'tv', field:'d-tv', label:'Tidal volume', unit:'mL'},
+  {key:'spo2', field:'d-spo2', label:'SpO₂', unit:'%'},
+];
+/* FloTrac photo: SVV flows into the existing SVV field (with its validity
+   checks), MAP and heart rate into theirs. CO, CI, SV, SVI, SVR have no
+   worksheet field — they come back as read-only "unmapped" rows. */
+const FLOTRAC_PHOTO_FIELDS = [
+  {key:'svv', field:'d-svv', label:'SVV', unit:'%'},
+  {key:'map', field:'d-map', label:'MAP', unit:'mmHg'},
+  {key:'hr', field:'d-hr', label:'Heart rate', unit:'bpm'},
+];
 let photoDataUrl = null;
-let photoRead = null; // {values:{}, drips:[]}
+let photoRead = null; // {values:{}, drips:[], unmapped:[], lessCertain:[]}
+let photoKind = 'monitor'; // 'monitor' | 'vent' | 'flotrac'
+function photoFields() { return photoKind === 'vent' ? VENT_PHOTO_FIELDS : photoKind === 'flotrac' ? FLOTRAC_PHOTO_FIELDS : PHOTO_FIELDS; }
 function photoShow(step) {
   $('d-photo-modal').classList.remove('hidden');
   ['d-photo-step1','d-photo-step2','d-photo-step3'].forEach((id, i) => $(id).classList.toggle('hidden', i + 1 !== step));
 }
 function photoHide() { $('d-photo-modal').classList.add('hidden'); }
-$('d-photo-btn').addEventListener('click', () => { photoDataUrl = null; photoRead = null; $('d-photo-preview').classList.add('hidden'); $('d-photo-preview').src = ''; photoShow(1); });
+const PHOTO_COPY = {
+  monitor: {title: 'Take a photo', step1: 'Snap the bedside monitor or the drip labels. The photo is sent to Novi to read — nothing is filled in until you check each number.'},
+  vent: {title: 'Ventilator photo', step1: 'Snap the ventilator screen. The photo is sent to Novi to read — nothing is filled in until you check each number.'},
+  flotrac: {title: 'FloTrac photo', step1: 'Snap the FloTrac / Vigileo screen. The photo is sent to Novi to read — nothing is filled in until you check each number.'}
+};
+function startPhoto(kind) {
+  photoKind = kind;
+  photoDataUrl = null; photoRead = null;
+  $('d-photo-preview').classList.add('hidden'); $('d-photo-preview').src = '';
+  const copy = PHOTO_COPY[kind] || PHOTO_COPY.monitor;
+  document.querySelector('#d-photo-modal h3').textContent = copy.title;
+  document.querySelector('#d-photo-step1 .dash-note').textContent = copy.step1;
+  photoShow(1);
+}
+$('d-photo-btn').addEventListener('click', () => startPhoto('monitor'));
+$('d-vent-photo-btn').addEventListener('click', () => startPhoto('vent'));
+$('d-flotrac-photo-btn').addEventListener('click', () => startPhoto('flotrac'));
 $('d-photo-cancel').addEventListener('click', photoHide);
 $('d-photo-close').addEventListener('click', photoHide);
 $('d-photo-pick').addEventListener('click', () => $('d-photo-input').click());
+function sendPhotoRead() {
+  $('d-photo-status').textContent = 'Sending the photo to Novi.';
+  api('/api/photo-read', {method:'POST', body: JSON.stringify({image: photoDataUrl, kind: photoKind})}).then(res => {
+    if (!res.body.ok) { $('d-photo-status').textContent = 'Novi could not read that photo: ' + (res.body.error || 'try again.'); return; }
+    photoRead = res.body;
+    buildPhotoResults();
+    photoShow(3);
+  }).catch(() => { $('d-photo-status').textContent = 'Could not reach Novi. Check your connection and try again.'; });
+}
 $('d-photo-input').addEventListener('change', () => {
   const file = $('d-photo-input').files && $('d-photo-input').files[0];
   if (!file) return;
@@ -1684,13 +1792,7 @@ $('d-photo-input').addEventListener('change', () => {
     const img = $('d-photo-preview');
     img.src = photoDataUrl; img.classList.remove('hidden');
     photoShow(2);
-    $('d-photo-status').textContent = 'Sending the photo to Novi.';
-    api('/api/photo-read', {method:'POST', body: JSON.stringify({image: photoDataUrl})}).then(res => {
-      if (!res.body.ok) { $('d-photo-status').textContent = 'Novi could not read that photo: ' + (res.body.error || 'try again.'); return; }
-      photoRead = res.body;
-      buildPhotoResults();
-      photoShow(3);
-    }).catch(() => { $('d-photo-status').textContent = 'Could not reach Novi. Check your connection and try again.'; });
+    sendPhotoRead();
   };
   reader.readAsDataURL(file);
 });
@@ -1698,13 +1800,15 @@ function buildPhotoResults() {
   const box = $('d-photo-results');
   box.innerHTML = '';
   const vals = (photoRead && photoRead.values) || {};
-  PHOTO_FIELDS.forEach(f => {
+  const lessCertain = new Set((photoRead && photoRead.lessCertain) || []);
+  photoFields().forEach(f => {
     const v = vals[f.key];
     if (v === null || v === undefined || v === '') return;
+    const uncertain = lessCertain.has(f.key);
     const row = document.createElement('div');
-    row.className = 'photo-row';
+    row.className = uncertain ? 'photo-row less-certain' : 'photo-row';
     const chk = document.createElement('input');
-    chk.type = 'checkbox'; chk.checked = true; chk.dataset.key = f.key;
+    chk.type = 'checkbox'; chk.checked = !uncertain; chk.dataset.key = f.key;
     const lab = document.createElement('span');
     lab.textContent = f.label;
     const inp = document.createElement('input');
@@ -1712,27 +1816,57 @@ function buildPhotoResults() {
     const unit = document.createElement('span');
     unit.className = 'dash-note'; unit.textContent = f.unit;
     row.append(chk, lab, inp, unit);
+    if (uncertain) {
+      const tag = document.createElement('span');
+      tag.className = 'photo-tag'; tag.textContent = 'Less certain';
+      row.appendChild(tag);
+    }
     box.appendChild(row);
   });
-  ((photoRead && photoRead.drips) || []).forEach((d, i) => {
+  /* Values with no worksheet field: shown read-only, never filled in. */
+  ((photoRead && photoRead.unmapped) || []).forEach(u => {
     const row = document.createElement('div');
-    row.className = 'photo-row less-certain';
-    const chk = document.createElement('input');
-    chk.type = 'checkbox'; chk.checked = false; chk.dataset.drip = String(i);
+    row.className = 'photo-row';
     const lab = document.createElement('span');
-    lab.textContent = 'Drip — ' + d.name + (d.amount !== null && d.amount !== undefined ? ' ' + d.amount + ' ' + (d.unit || '') : '');
+    lab.textContent = u.label;
+    const val = document.createElement('b');
+    val.textContent = String(u.value);
+    const unit = document.createElement('span');
+    unit.className = 'dash-note'; unit.textContent = u.unit || '';
     const tag = document.createElement('span');
-    tag.className = 'photo-tag'; tag.textContent = 'Less certain';
-    row.append(chk, lab, tag);
+    tag.className = 'photo-tag'; tag.textContent = 'No worksheet field';
+    row.append(lab, val, unit, tag);
+    if (lessCertain.has(u.key)) {
+      const tag2 = document.createElement('span');
+      tag2.className = 'photo-tag'; tag2.textContent = 'Less certain';
+      row.appendChild(tag2);
+    }
     box.appendChild(row);
   });
-  if (!box.children.length) box.innerHTML = '<p class="dash-note">Novi could not read any numbers from that photo. Try a closer, straighter shot of the monitor.</p>';
+  if (photoKind === 'monitor') {
+    ((photoRead && photoRead.drips) || []).forEach((d, i) => {
+      const row = document.createElement('div');
+      row.className = 'photo-row less-certain';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox'; chk.checked = false; chk.dataset.drip = String(i);
+      const lab = document.createElement('span');
+      lab.textContent = 'Drip — ' + d.name + (d.amount !== null && d.amount !== undefined ? ' ' + d.amount + ' ' + (d.unit || '') : '');
+      const tag = document.createElement('span');
+      tag.className = 'photo-tag'; tag.textContent = 'Less certain';
+      row.append(chk, lab, tag);
+      box.appendChild(row);
+    });
+  }
+  if (!box.children.length) {
+    const what = photoKind === 'vent' ? 'the ventilator screen' : photoKind === 'flotrac' ? 'the FloTrac screen' : 'the monitor';
+    box.innerHTML = '<p class="dash-note">Novi could not read any numbers from that photo. Try a closer, straighter shot of ' + what + '.</p>';
+  }
 }
 $('d-photo-apply').addEventListener('click', () => {
   const box = $('d-photo-results');
   box.querySelectorAll('input[type=checkbox][data-key]').forEach(chk => {
     if (!chk.checked) return;
-    const f = PHOTO_FIELDS.find(x => x.key === chk.dataset.key);
+    const f = photoFields().find(x => x.key === chk.dataset.key);
     const inp = box.querySelector('input[type=text][data-key="' + chk.dataset.key + '"]');
     if (!f || !inp) return;
     const el = $(f.field);
@@ -1907,6 +2041,7 @@ function handoffData() {
   if (d && d.recheckDue && Date.now() >= d.recheckDue) outstanding.push('Recheck due');
   return {
     optn: d ? d.optnId : '', colorName: c.name, colorHex: c.hex,
+    coordinator: (d && d.coordinator) || '',
     when: new Date().toLocaleString(),
     board, vitals: vitBits.join(' · '),
     trend: ($('d-what-changed') ? $('d-what-changed').textContent : ''),
@@ -1919,7 +2054,8 @@ function handoffData() {
 const HANDOFF_APP_URL = 'https://donormgmt.novemvitae.org';
 function handoffSectionsHtml(h) {
   const sec = (title, inner) => '<div class="handoff-section"><h4>' + esc(title) + '</h4>' + inner + '</div>';
-  return sec('Organ board',
+  return (h.coordinator ? '<p><b>Coordinator:</b> ' + esc(h.coordinator) + '</p>' : '') +
+    sec('Organ board',
       '<ul>' + h.board.map(b => '<li><b>' + esc(b.name) + ':</b> ' + esc(b.status) + '</li>').join('') + '</ul>') +
     sec('Latest vitals', '<p>' + (h.vitals ? esc(h.vitals) : 'No vitals entered.') + '</p>') +
     (h.trend ? sec('Trend', '<p>' + esc(h.trend) + '</p>') : '') +
@@ -1944,6 +2080,7 @@ function handoffText() {
   const lines = [];
   lines.push('SHIFT HANDOFF — Donor Management (Novem Vitae)');
   lines.push('Donor OPTN ID: ' + (h.optn || '—') + '  ·  ' + h.when + '  ·  Donor color: ' + h.colorName);
+  if (h.coordinator) lines.push('Coordinator: ' + h.coordinator);
   lines.push('');
   lines.push('Organ board: ' + h.board.map(b => b.name + ' — ' + b.status).join('; '));
   lines.push('Latest vitals: ' + (h.vitals || 'No vitals entered.'));
@@ -2051,6 +2188,7 @@ function donorRecordForHandoff(d) {
   captureFormInto(d);
   return {
     optnId: d.optnId, fields: d.fields, checks: d.checks,
+    coordinator: d.coordinator || '',
     pressors: d.pressors, pmh: d.pmh, readings: d.readings,
     interventions: d.interventions, recheckDue: d.recheckDue,
     recheckMins: d.recheckMins
@@ -2083,6 +2221,7 @@ async function receiveHandover() {
     const rec = res.body.donor || {};
     const nd = newDonorRecord();
     nd.optnId = (rec.optnId || '').toUpperCase();
+    nd.coordinator = typeof rec.coordinator === 'string' ? rec.coordinator : '';
     nd.fields = (rec.fields && typeof rec.fields === 'object') ? rec.fields : {};
     nd.checks = (rec.checks && typeof rec.checks === 'object') ? rec.checks : {};
     nd.pressors = Array.isArray(rec.pressors) ? rec.pressors : [];

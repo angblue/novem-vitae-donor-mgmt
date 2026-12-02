@@ -166,8 +166,13 @@
   .photo-modal{position:fixed;inset:0;background:rgba(16,29,46,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
   .photo-modal .photo-card{background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px}
   .photo-modal h3{margin-top:0}
-  .photo-row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
-  .photo-row input[type=text]{flex:1;min-width:0}
+  .photo-row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer}
+  .photo-row input[type=text]{flex:1;min-width:0;background:#dcebf7;border:1px solid #a9c6e4;color:var(--navy);border-radius:8px;padding:8px 10px;font-size:16px}
+  .photo-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--navy);flex:0 0 auto}
+  .photo-row.confirmed{border-color:var(--navy)}
+  .photo-row.confirmed.less-certain{border-color:var(--navy)}
+  .photo-row.confirmed input[type=text]{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .photo-row.unmapped{cursor:default;background:#f4f6f7}
   .photo-row.less-certain{border-color:#e8cfae;background:#fdf6ee}
   .photo-tag{font-size:12px;font-weight:700;color:#8a6d1b;white-space:nowrap}
   /* ---- Slice 2: multi-donor, colors, trends, bedside ---- */
@@ -292,6 +297,9 @@
   body.bedside .handoff-footer{border-color:#2c3d52;color:#8fa8bd}
   body.bedside .handoff-footer a{color:#9db8cc}
   body.bedside .photo-row{background:#0d1520;border-color:#2c3d52}
+  body.bedside .photo-row input[type=text]{background:#1d3a4f;border-color:#3a5a78;color:#d7e5ef}
+  body.bedside .photo-row.confirmed input[type=text]{background:var(--steely);border-color:var(--steely);color:#fff}
+  body.bedside .photo-row.unmapped{background:#141f2c}
   .interv-list{list-style:none;margin:10px 0 0;padding:0}
   .interv-list li{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:6px;font-size:14px}
   .interv-list li b{color:var(--navy)}
@@ -778,10 +786,10 @@
             <p class="dash-note" id="d-photo-status">Sending the photo to Novi.</p>
           </div>
           <div id="d-photo-step3" class="hidden">
-            <p><b>Check each number before it fills in.</b> Only the ones you tick will be used. Untick anything that looks wrong — you can fix the value first.</p>
+            <p><b>Check each number before it fills in.</b> Light blue is Novi's read — tap a row to confirm it and it turns navy. Only navy (confirmed) fields will be used. You can fix a value first, then tap to confirm it.</p>
             <div id="d-photo-results"></div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-              <button type="button" class="btn-primary" id="d-photo-apply">Fill in the checked values</button>
+              <button type="button" class="btn-primary" id="d-photo-apply">Confirm fields</button>
               <button type="button" class="btn-ghost" id="d-photo-close">Close</button>
             </div>
           </div>
@@ -2042,6 +2050,25 @@ $('d-photo-input').addEventListener('change', () => {
   };
   reader.readAsDataURL(file);
 });
+function updatePhotoApplyLabel() {
+  const box = $('d-photo-results');
+  const n = box.querySelectorAll('input[type=checkbox]:checked').length;
+  $('d-photo-apply').textContent = n > 0 ? 'Confirm ' + n + ' field' + (n === 1 ? '' : 's') : 'Confirm fields';
+}
+/* Tap-to-confirm: a row starts light blue (Novi's read, not yet confirmed).
+   Tapping the row — or its checkbox — confirms it and the field turns navy.
+   Nothing is confirmed by default, so nothing slips in unreviewed. */
+function wireConfirmRow(row, chk) {
+  chk.addEventListener('change', () => {
+    row.classList.toggle('confirmed', chk.checked);
+    updatePhotoApplyLabel();
+  });
+  row.addEventListener('click', (e) => {
+    if (e.target === chk || e.target.tagName === 'INPUT') return;
+    chk.checked = !chk.checked;
+    chk.dispatchEvent(new Event('change'));
+  });
+}
 function buildPhotoResults() {
   const box = $('d-photo-results');
   box.innerHTML = '';
@@ -2054,7 +2081,7 @@ function buildPhotoResults() {
     const row = document.createElement('div');
     row.className = uncertain ? 'photo-row less-certain' : 'photo-row';
     const chk = document.createElement('input');
-    chk.type = 'checkbox'; chk.checked = !uncertain; chk.dataset.key = f.key;
+    chk.type = 'checkbox'; chk.checked = false; chk.dataset.key = f.key;
     const lab = document.createElement('span');
     lab.textContent = f.label;
     const inp = document.createElement('input');
@@ -2067,12 +2094,13 @@ function buildPhotoResults() {
       tag.className = 'photo-tag'; tag.textContent = 'Less certain';
       row.appendChild(tag);
     }
+    wireConfirmRow(row, chk);
     box.appendChild(row);
   });
   /* Values with no worksheet field: shown read-only, never filled in. */
   ((photoRead && photoRead.unmapped) || []).forEach(u => {
     const row = document.createElement('div');
-    row.className = 'photo-row';
+    row.className = 'photo-row unmapped';
     const lab = document.createElement('span');
     lab.textContent = u.label;
     const val = document.createElement('b');
@@ -2100,6 +2128,7 @@ function buildPhotoResults() {
       const tag = document.createElement('span');
       tag.className = 'photo-tag'; tag.textContent = 'Less certain';
       row.append(chk, lab, tag);
+      wireConfirmRow(row, chk);
       box.appendChild(row);
     });
   }
@@ -2107,6 +2136,7 @@ function buildPhotoResults() {
     const what = photoKind === 'vent' ? 'the ventilator screen' : photoKind === 'flotrac' ? 'the FloTrac screen' : 'the monitor';
     box.innerHTML = '<p class="dash-note">Novi could not read any numbers from that photo. Try a closer, straighter shot of ' + what + '.</p>';
   }
+  updatePhotoApplyLabel();
 }
 $('d-photo-apply').addEventListener('click', () => {
   const box = $('d-photo-results');

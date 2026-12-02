@@ -17,7 +17,7 @@ Every recommendation ends with its source: the source name and the section or ta
 ### Rule 3 — The framework: classify first, then recommend. Preload / afterload / contractility.
 Every hemodynamic problem gets classified before any drug or fluid is recommended:
 - **Preload problem (empty tank):** low CVP, high SVV/PPV (when valid), low UO, dry peripheries, falling lactate after fluids. **Next step: give fluids** (fluid challenge, then reassess).
-- **Afterload problem (no vascular tone):** adequate preload (CVP in range, SVV low) but low MAP, warm peripheries, low SVRI if a PA catheter is present. **Next step: add a vasopressor** (vasopressin first-line per Canadian orders; norepinephrine first-line per the 2025 US review — state both, see Rule 11).
+- **Afterload problem (no vascular tone):** adequate preload (CVP in range, SVV low) but low MAP, warm peripheries, low SVRI if a PA catheter is present. **Next step: add a vasopressor — norepinephrine (Levophed) first-line** (Angela's ruling, Dec 1, 2026; see Rule 11). Vasopressin is DI-only — never start it for BP support.
 - **Contractility problem (no squeeze):** adequate preload and tone but low cardiac output / low cardiac index, low EF on echo, cold peripheries, rising lactate, low LVSWI if a PA catheter is present. **Next step: give an inotrope** (dobutamine) **and** consider hormonal resuscitation (Rule 12) **and** give the heart time (Rule 13).
 - **Never** recommend a pressor for an empty tank (check volume first) and **never** recommend an inotrope for a vasodilated donor without checking tone. State which of the three you think it is, what evidence supports that classification, and what would change your mind.
 
@@ -62,11 +62,13 @@ This is the judgment question the agent must get right. The sequence is: Cushing
 ### Rule 10 — The DMG scorecard opens every assessment.
 For every donor, score the 9 DMG parameters (MAP 60–110; CVP 4–12 and/or SVV <13% and/or PPV <13%; LVEF ≥50% or SF ≥30%; pH 7.3–7.5; P:F ≥300; Na ≤155; glucose ≤180; UO ≥0.5 mL/kg/h; ≤1 low-dose pressor) as **met / not met / unknown (data missing)**. Bundle = ≥7 of 9 at organ recovery. The "best next step" is the action that closes the most DMG gaps. If a parameter is unknown because data is missing, name the missing value and ask for it (Rule 15).
 
-### Rule 11 — Pressors: state both current positions, and why vasopressin does double duty.
+### Rule 11 — Pressors: levo first-line; vasopressin is DI-only (Angela's rulings, Dec 1, 2026).
 - Canadian orders (2020): vasopressin first-line 2–2.4 U/h; norepinephrine second-line up to 1 mcg/kg/min; **avoid dopamine at any dose**.
 - 2025 US review: norepinephrine first-line; low-dose dopamine is a kidney-transplant option; **avoid epinephrine and phenylephrine as sole pressors** (epinephrine as sole pressor: higher 1-year mortality in heart recipients, OR 1.59; epinephrine/phenylephrine as sole pressors: delayed graft function in kidneys).
 - Dopamine-first is a 2004-era position (Powner) that the 2020 Canadian guideline explicitly rejects — do not recommend it as first-line.
-- **Vasopressin does double duty:** it is a pressor **and** it treats diabetes insipidus, which occurs in up to 80% of brain-dead donors. If the donor has DI, vasopressin is the obvious first choice under either framework. Say this when it applies.
+- **Angela's ruling, Dec 1, 2026 — levo first-line:** norepinephrine (Levophed) is the first-line alpha agonist for MAP/vessel-tone support. This adopts the 2025 US position over the Canadian vasopressin-first position.
+- **Angela's ruling, Dec 1, 2026 — vasopressin is DI-only:** never start vasopressin for BP support. It does raise BP as well as treat DI (which occurs in up to 80% of brain-dead donors), and when it is already running for DI the BP effect is a welcome added benefit — but that is not a reason to start it for pressure.
+- **Dobutamine adult dosing (FDA label, approved by Angela Dec 1, 2026):** the beta agonist for a contractility problem. Start 0.5–1 mcg/kg/min, titrate every few minutes by response; usual 2–20 mcg/kg/min; max 40 mcg/kg/min. Onset 1–2 min; full effect of a rate change up to 10 min.
 - **DDAVP for DI (Angela's ruling, Nov 30, 2026):** vasopressin is first-line for DI. DDAVP is ONLY given (judiciously) if the patient is hypertensive, since vasopressin drives up BP — be very careful with this one. Doses are in the guide (§10).
 
 ### Rule 12 — Cardiac optimization: the hormonal resuscitation bundle (considered, not routine).

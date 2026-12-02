@@ -165,7 +165,7 @@ Vasopressin does raise blood pressure as well as treat DI (which occurs in up to
 
 | Drug | Role | Dose (adult, unless stated) | Source | Notes |
 |---|---|---|---|---|
-| **Vasopressin** | DI treatment — NOT a BP pressor in this practice | 2–2.4 U/h (0.04 U/min) for DI; HRT bundle 1 U bolus + 0.5–4.0 U/h infusion | A6, A21 | **Angela's ruling, Dec 1, 2026: DI only — never start for BP support.** See §10 for DI dosing. Pediatric units are a safety trap — see §12. |
+| **Vasopressin** | DI treatment — NOT a BP pressor in this practice | Max 2.4 U/h for DI (Angela, Dec 1, 2026) — NOT part of the HRT bundle for BP support | A6, A21 | **Angela's ruling, Dec 1, 2026: DI only — never start for BP support; max 2.4 U/h.** See §10 for DI dosing. Pediatric units are a safety trap — see §12. |
 | **Norepinephrine** | Pressor (tone) — FIRST-LINE alpha agonist | First-line per Angela's Dec 1, 2026 ruling (2025 US position). Ceiling: low-dose ≤1 mcg/kg/min (DMG). Start dose: not yet ruled — do not invent one. | A6, A10 | Associated with improved pancreas graft survival (HR 0.77) (A10). Pediatric second-line 0.05–0.1 mcg/kg/min (A7); caution above 0.2 mcg/kg/min in children (A13). |
 | **Dopamine** | Pressor (historical first-line) | **Avoid at any dose** (Canadian). Low-dose is a kidney-transplant option per the 2025 review; as sole pressor it was associated with higher 1-year mortality in heart recipients (OR 1.11) (A10). DMG "low-dose" definition: ≤10 mcg/kg/min (A3). | A6, A7, A10, C15 | Dopamine-first is a superseded 2004 position (C15). Never recommend it as a first-line pressor. |
 | **Epinephrine** | Pressor / inotrope | **Avoid as sole pressor** | A10 | As sole pressor, associated with higher 1-year mortality in heart recipients (OR 1.59) and delayed graft function in kidneys (A10). Pediatric range 0.01–1 mcg/kg/min (A11). |
@@ -291,8 +291,9 @@ Consider hormonal resuscitation when the donor is **hemodynamically unstable** o
 |---|---|---|
 | **T4 (levothyroxine)** | 20 mcg IV bolus + 10 mcg/h infusion — **or** T3 (liothyronine) 4 mcg IV bolus + 3 mcg/h infusion | A9, A21 |
 | **Solu-Medrol (methylprednisolone)** | 15 mg/kg IV (then every 24 hours), **or** 250 mg IV + 100 mg/h infusion, **or** 1,000 mg IV | A9, A21 |
-| **Vasopressin** | 1 U bolus + 0.5–4.0 U/h infusion (or 2–2.4 U/h per the Canadian orders) | A21, A6 |
 | **Insulin** | Continuous infusion to maintain glucose 80–150 mg/dL (ACC review) or 120–180 mg/dL (Rosendale protocols) | A21, A26 |
+
+**Vasopressin is NOT part of this bundle in Angela's practice — DI only, max 2.4 U/h (Angela, Dec 1, 2026).** If the donor has DI, give vasopressin for the DI (see §10), not as bundle hemodynamic support. The published bundles list vasopressin (GOLM: 0.008–0.67 U/min; ACC review: 1 U bolus + 0.5–4.0 U/h) — this practice does not follow that part.
 | **Fluids** | To normovolemia (§3) | A21 |
 | **Time** | See §8 — the heart recovers with time and support | A17–A20 |
 

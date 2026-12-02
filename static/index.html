@@ -509,9 +509,13 @@
             <p class="mon-note">Trace is decorative — not a live rhythm.</p>
           </div>
         </div>
-        <div style="margin-top:14px;display:flex;gap:12px;align-items:center">
-          <img src="/static/flotrac.webp" id="d-flotrac-img" alt="FloTrac sensor and Vigileo monitor" style="width:132px;height:auto;border-radius:8px;flex:0 0 auto">
-          <p class="dash-note" style="margin:0">FloTrac / Vigileo — the arterial waveform monitor behind the SVV numbers below. The picture is a visual anchor, not a live reading.</p>
+        <div class="monitor hidden" id="d-flotrac-panel">
+          <div class="mon-title"><span>FloTrac / Vigileo — photo values</span><span class="tag">Not live</span></div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <img src="/static/flotrac.webp" id="d-flotrac-img" alt="FloTrac sensor and Vigileo monitor" style="width:96px;height:auto;border-radius:8px;flex:0 0 auto">
+            <div class="mon-grid" id="d-flotrac-grid" style="flex:1"></div>
+          </div>
+          <p class="mon-note" id="d-flotrac-note"></p>
         </div>
       </div>
 
@@ -1520,6 +1524,7 @@ function updateDashboard() {
 
   renderPressors();
   renderEchoCard(v);
+  renderFlotrac();
   $('d-framework').innerHTML = frameworkRead(v, p);
   updateGuideSteps();
   updateStatusStrip();
@@ -1596,6 +1601,34 @@ function renderEchoCard(v) {
     res.classList.remove('hidden'); res.className = 'echo-result ok';
     res.innerHTML = '<b>EF ' + dfmt(v.lvef, 0) + '% — at goal (≥55%).</b> Echo pathway complete.';
   }
+}
+
+/* FloTrac panel — looks like the monitor, shows only when there is
+   FloTrac data. The data is the last applied FloTrac photo read, kept per
+   donor: SVV / MAP / HR (the fillable ones) plus CO / CI / SV / SVI / SVR,
+   which have no worksheet field and used to vanish after the photo modal
+   closed. No data → the whole panel (illustration included) stays hidden. */
+const FLOTRAC_CELLS = [
+  ['svv', 'SVV', '%'], ['co', 'CO', 'L/min'], ['ci', 'CI', 'L/min/m²'],
+  ['sv', 'SV', 'mL'], ['svi', 'SVI', 'mL/m²'], ['svr', 'SVR', 'dyn·s/cm⁵'],
+  ['map', 'MAP', 'mmHg'], ['hr', 'Heart rate', 'bpm']
+];
+function renderFlotrac() {
+  const d = activeDonor(); if (!d) return;
+  const f = d.flotrac;
+  const vals = (f && f.values) || {};
+  const panel = $('d-flotrac-panel');
+  const has = FLOTRAC_CELLS.some(([k]) => vals[k] !== null && vals[k] !== undefined && vals[k] !== '');
+  if (!has) { panel.classList.add('hidden'); return; }
+  panel.classList.remove('hidden');
+  const lc = new Set((f && f.lessCertain) || []);
+  $('d-flotrac-grid').innerHTML = FLOTRAC_CELLS.map(([k, lab, unit]) => {
+    const v = vals[k];
+    const shown = (v === null || v === undefined || v === '') ? '—' : String(v) + ' ' + unit + (lc.has(k) ? ' ?' : '');
+    return '<div class="mon-cell"><div class="mon-label">' + esc(lab) + '</div><div class="mon-value' + (shown === '—' ? ' dim' : '') + '">' + esc(shown) + '</div></div>';
+  }).join('');
+  const when = f.at ? new Date(f.at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
+  $('d-flotrac-note').textContent = 'Values from your last FloTrac photo' + (when ? ' at ' + when : '') + ' — not live. A dash means the photo did not show that number.' + (lc.size ? ' “?” means Novi was less certain about that number.' : '');
 }
 
 /* Inpatient whiteboard — mounted on the wall above the bed, in its own
@@ -1701,6 +1734,7 @@ function newDonorRecord() {
     fields: {}, checks: {}, pressors: [], pmh: [],
     readings: [], interventions: [], recheckDue: null, recheckMins: 30,
     echo: {solumedrol:false, t4:false, time:false, alerted:false, done:false, reechoDue:null},
+    flotrac: null, /* last applied FloTrac photo read: {values:{svv,map,hr,co,ci,sv,svi,svr}, lessCertain:[keys], at:ms} */
     closed: null, sharedCaseId: null, lastClose: null
   };
 }
@@ -2090,6 +2124,24 @@ $('d-photo-apply').addEventListener('click', () => {
     if (!d) return;
     pressors.push({name: d.name, amount: (d.amount === null || d.amount === undefined) ? null : Number(d.amount), unit: d.unit || null});
   });
+  /* FloTrac photo: keep the read for the FloTrac panel — the checked
+     fillable values as confirmed in the modal, plus the unmapped ones
+     (CO/CI/SV/SVI/SVR) that have no worksheet field. Unchecked values
+     are left out. */
+  if (photoKind === 'flotrac') {
+    const d = activeDonor();
+    if (d && photoRead) {
+      const vals = {};
+      box.querySelectorAll('input[type=checkbox][data-key]').forEach(chk => {
+        if (!chk.checked) return;
+        const inp = box.querySelector('input[type=text][data-key="' + chk.dataset.key + '"]');
+        if (inp) vals[chk.dataset.key] = inp.value.trim();
+      });
+      ((photoRead.unmapped) || []).forEach(u => { vals[u.key] = String(u.value); });
+      const lc = ((photoRead.lessCertain) || []).filter(k => vals[k] !== undefined);
+      if (Object.keys(vals).length) { d.flotrac = {values: vals, lessCertain: lc, at: Date.now()}; persistDonors(); }
+    }
+  }
   updateDashboard();
   photoHide();
 });

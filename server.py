@@ -858,6 +858,42 @@ def build_case_evidence(stats, dataset_ver):
     return "\n".join(lines)
 
 
+REC_TYPES = ("fluids", "pressor_start", "pressor_titrate", "vent_change")
+
+
+def extract_recommendation(reply):
+    """Pull Novi's machine-readable recommendation out of a chat reply.
+
+    Novi ends its reply with a fenced ```rec block when the best next
+    step is fluids, starting a pressor, titrating a pressor, or a vent
+    change. Returns (clean_reply, recommendation_or_None). The block is
+    stripped from the text the coordinator sees; a missing, malformed,
+    or out-of-vocabulary block means no tracked recommendation — the
+    prose reply is unaffected.
+    """
+    clean = reply
+    rec = None
+    try:
+        start = reply.rindex("```rec")
+        end = reply.index("```", start + 6)
+        parsed = json.loads(reply[start + 6:end].strip())
+        if isinstance(parsed, dict) and parsed.get("type") in REC_TYPES:
+            text = parsed.get("text")
+            if isinstance(text, str) and text.strip():
+                drug = parsed.get("drug")
+                target = parsed.get("target")
+                rec = {
+                    "type": parsed["type"],
+                    "drug": drug if isinstance(drug, str) and drug.strip() else None,
+                    "text": text.strip(),
+                    "target": target if isinstance(target, str) and target.strip() else None,
+                }
+                clean = (reply[:start] + reply[end + 3:]).strip()
+    except Exception:
+        rec = None
+    return clean, rec
+
+
 @app.post("/api/chat")
 async def chat(request: Request, authorization: str = Header(None)):
     user = require_active_seat(require_auth(authorization))
@@ -903,7 +939,8 @@ async def chat(request: Request, authorization: str = Header(None)):
         return JSONResponse(ASSISTANT_NOT_CONNECTED)
     if not reply or not reply.strip():
         return JSONResponse(ASSISTANT_NOT_CONNECTED)
-    return {"ok": True, "reply": reply}
+    clean, recommendation = extract_recommendation(reply)
+    return {"ok": True, "reply": clean, "recommendation": recommendation}
 
 
 PHOTO_VALUE_KEYS = (

@@ -99,6 +99,44 @@
   .computed-row span{white-space:nowrap}
   .patient-monitor{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
   @media (max-width:640px){.patient-monitor{grid-template-columns:1fr}}
+  html{-webkit-text-size-adjust:100%}
+  /* Photo buttons — camera vs screenshot (Angela, Dec 2: phone and tablet
+     must be able to upload a screenshot AND take a pic). */
+  .photo-btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+  .photo-btn-row .dash-note{flex:1 1 200px}
+  /* ECHO readiness — explicit status word next to each item (the items are
+     computed states, not checkboxes — Angela, Dec 2). */
+  .echo-state{margin-left:auto;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+  .echo-state.met{color:#3d6b34}
+  .echo-state.pending{color:var(--muted)}
+  .echo-state.unknown{color:#7a5b00}
+  /* Responsive — phone / tablet / laptop (Angela, Dec 2: layout optimized
+     for all three). */
+  #d-readings-wrap{overflow-x:auto}
+  @media (max-width:1024px){
+    .wrap{max-width:100%}
+    .dash-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+  }
+  @media (max-width:640px){
+    header.top h1{font-size:19px}
+    header.top h1 img{width:40px;height:40px}
+    .wrap{padding:0 12px 40px}
+    .card{padding:14px}
+    .mon-value{font-size:20px}
+    .photo-btn-row{flex-direction:column;align-items:stretch}
+    .photo-btn-row button{width:100%}
+    .photo-btn-row .dash-note{flex:none}
+    .pressor-row>*{flex:1 1 100%}
+    .svv-checks{grid-template-columns:1fr}
+    .organ-board{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+    .readings-table{font-size:13px}
+    .donor-chip{padding:8px 10px;font-size:13px}
+    .photo-modal{padding:8px}
+    .photo-modal .photo-card{padding:16px}
+    .photo-row{flex-wrap:wrap}
+    .echo-list li{font-size:14px}
+    .btn-novi{font-size:16px}
+  }
   .patient-svg{background:var(--mist);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column}
   .patient-svg svg{width:100%;height:auto;display:block}
   .monitor{background:#101d2e;border-radius:10px;padding:14px 16px;color:#d7e5ef}
@@ -518,15 +556,19 @@
               <div class="mon-cell"><div class="mon-label">Heart rate</div><div class="mon-value dim" id="d-mon-hr">—</div></div>
               <div class="mon-cell"><div class="mon-label" id="d-mon-map-label">MAP</div><div class="mon-value dim" id="d-mon-map">—</div></div>
               <div class="mon-cell"><div class="mon-label">Art line BP</div><div class="mon-value dim" id="d-mon-artbp">—</div></div>
-              <div class="mon-cell"><div class="mon-label">Cuff BP</div><div class="mon-value dim" id="d-mon-cuffbp">—</div></div>
+              <div class="mon-cell" id="d-mon-cuffbp-cell"><div class="mon-label">Cuff BP</div><div class="mon-value dim" id="d-mon-cuffbp">—</div></div>
               <div class="mon-cell"><div class="mon-label">SpO₂</div><div class="mon-value dim" id="d-mon-spo2">—</div></div>
               <div class="mon-cell"><div class="mon-label">CVP</div><div class="mon-value dim" id="d-mon-cvp">—</div></div>
               <div class="mon-cell"><div class="mon-label">PEEP</div><div class="mon-value dim" id="d-mon-peep">—</div></div>
               <div class="mon-cell"><div class="mon-label">Tidal volume</div><div class="mon-value dim" id="d-mon-tv">—</div></div>
               <div class="mon-cell"><div class="mon-label">FiO₂</div><div class="mon-value dim" id="d-mon-fio2">—</div></div>
               <div class="mon-cell"><div class="mon-label">P:F ratio</div><div class="mon-value dim" id="d-mon-pf">—</div></div>
+              <div class="mon-cell"><div class="mon-label">PaO₂</div><div class="mon-value dim" id="d-mon-pao2">—</div></div>
+              <div class="mon-cell"><div class="mon-label">PaCO₂</div><div class="mon-value dim" id="d-mon-paco2">—</div></div>
+              <div class="mon-cell"><div class="mon-label">LVEF (echo)</div><div class="mon-value dim" id="d-mon-lvef">—</div></div>
+              <div class="mon-cell"><div class="mon-label">Shortening frac. (echo)</div><div class="mon-value dim" id="d-mon-sf">—</div></div>
             </div>
-            <p class="mon-note">Shows values you entered below — not live monitoring. A dash means nothing entered.</p>
+            <p class="mon-note">Shows values you entered below — not live monitoring. A dash means nothing entered. Cuff BP shows only when there is no arterial-line reading (or MAP is set to use cuff).</p>
             <svg class="ecg" viewBox="0 0 600 34" preserveAspectRatio="none" aria-hidden="true"><path class="ecg-base" pathLength="600" d="M0 17 H110 L122 17 L132 5 L146 29 L156 11 L166 17 H290 L302 17 L312 5 L326 29 L336 11 L346 17 H470 L482 17 L492 5 L506 29 L516 11 L526 17 H600"/><path class="ecg-sweep" pathLength="600" d="M0 17 H110 L122 17 L132 5 L146 29 L156 11 L166 17 H290 L302 17 L312 5 L326 29 L336 11 L346 17 H470 L482 17 L492 5 L506 29 L516 11 L526 17 H600"/></svg>
             <p class="mon-note">Trace is decorative — not a live rhythm.</p>
           </div>
@@ -548,8 +590,9 @@
 
       <div class="card">
         <h3>Vitals, labs &amp; vent</h3>
-        <div style="margin:0 0 14px"><button type="button" class="btn-secondary" id="d-photo-btn">📷 Take a photo</button> <span class="dash-note">Snap the monitor, ventilator, or FloTrac screen — Novi figures out which one and checks each number before it fills in.</span></div>
+        <div class="photo-btn-row"><button type="button" class="btn-secondary" id="d-photo-btn">📷 Take a photo</button><button type="button" class="btn-secondary" id="d-photo-upload-btn">🖼 Upload screenshot</button> <span class="dash-note">Snap the monitor, ventilator, or FloTrac screen — or upload a screenshot of one. Novi figures out which screen it is and checks each number before it fills in.</span></div>
         <input type="file" id="d-photo-input" accept="image/*" capture="environment" class="hidden">
+        <input type="file" id="d-photo-input-upload" accept="image/*" class="hidden">
         <div class="vital-group"><h4>Blood pressure &amp; heart</h4>
         <div class="dash-grid">
           <div><label for="d-art-sbp">Art line SBP (mmHg)</label><input type="number" id="d-art-sbp" step="1" inputmode="numeric" placeholder="e.g. 98"></div>
@@ -581,7 +624,16 @@
           <div><label for="d-k">Potassium (mEq/L)</label><input type="number" id="d-k" step="0.1" inputmode="decimal" placeholder="e.g. 4.1"></div>
           <div><label for="d-lactate">Lactate (mmol/L)</label><input type="number" id="d-lactate" step="0.1" inputmode="decimal" placeholder="e.g. 2.8"></div>
           <div><label for="d-glucose">Glucose (mg/dL)</label><input type="number" id="d-glucose" step="1" inputmode="numeric" placeholder="e.g. 140"></div>
-        </div></div>
+        </div>
+        <div class="computed" id="d-labs-summary"><div class="computed-row">
+          <span>pH: <b id="d-lab-ph">—</b></span>
+          <span>Na: <b id="d-lab-na">—</b></span>
+          <span>K: <b id="d-lab-k">—</b></span>
+          <span>Lactate: <b id="d-lab-lactate">—</b></span>
+          <span>Glucose: <b id="d-lab-glucose">—</b></span>
+          <span>Urine output: <b id="d-lab-uo">—</b></span>
+        </div><div class="formula">Entered lab values — not live. pH target 7.3–7.5 (guide). A dash means nothing entered.</div></div>
+        </div>
         <div class="computed">
           <div class="computed-row">
             <span>MAP: <b id="d-map-resolved">—</b></span>
@@ -595,6 +647,7 @@
         </div>
         <div class="svv-box" id="d-svv-box">
           <b>SVV validity — FloTrac (Guide §5, A22)</b>
+          <p class="dash-note" style="margin:8px 0 0"><b>Disregard the SVV reading unless all five items below hold.</b> SVV is only valid with controlled (passive) ventilation, tidal volume ≥8 mL/kg PBW, sinus rhythm, no spontaneous breathing effort, and a closed chest.</p>
           <details class="collapse"><summary>Why SVV is usually unreliable</summary>
           <p class="dash-note">SVV / PPV are valid only when <b>all</b> of these hold. Donor ventilation is usually lung-protective (TV 6–8 mL/kg), which is below the ≥8 mL/kg that makes SVV valid — in most donors the SVV number is unreliable. §5 also requires normal chest-wall and lung compliance and no right-ventricular failure.</p>
           </details>
@@ -650,7 +703,7 @@
           <p class="dash-note">Tap a drip to fill the name and unit — add the dose yourself, then tap Add.</p>
           <ul class="pressor-list" id="d-pressor-list"></ul>
         </div>
-        <div><label for="d-rx">Fluids / other meds (free text)</label><textarea id="d-rx" rows="2" placeholder="e.g. LR 500 mL challenge given; hydrocortisone 50 mg q6h"></textarea></div>
+        <div><label for="d-rx">Fluids / other meds (free text)</label><textarea id="d-rx" rows="2" placeholder="e.g. LR 500 mL challenge given; hydrocortisone 50 mg q6h"></textarea><div style="margin-top:8px;display:flex;gap:10px;align-items:center"><button type="button" class="btn-secondary" id="d-rx-enter">Enter</button><span class="dash-note" id="d-rx-msg"></span></div></div>
       </div>
 
       <div class="card">
@@ -1568,7 +1621,16 @@ function updateDashboard() {
   mon('d-mon-tv', v.tv !== null ? dfmt(v.tv, 0) : null, ' mL');
   mon('d-mon-fio2', v.fio2 !== null ? Math.round(v.fio2 * 100) : null, '%');
   mon('d-mon-pf', pf !== null ? dfmt(pf, 0) : null, '');
+  mon('d-mon-pao2', v.pao2 !== null ? dfmt(v.pao2, 0) : null, ' mmHg');
+  mon('d-mon-paco2', v.paco2 !== null ? dfmt(v.paco2, 0) : null, ' mmHg');
+  mon('d-mon-lvef', v.lvef !== null ? dfmt(v.lvef, 0) : null, '%');
+  mon('d-mon-sf', v.sf !== null ? dfmt(v.sf, 0) : null, '%');
   $('d-mon-map').classList.toggle('warn', v.map !== null && v.map < 65);
+  /* Cuff BP shows only when there is no arterial-line reading, or MAP is
+     set to use cuff (Angela, Dec 2: cuff BP is only needed when the
+     A-line isn't working or there is no A-line). */
+  const showCuff = (v.artSbp === null && v.artDbp === null) || v.mapUsed === 'cuff';
+  $('d-mon-cuffbp-cell').classList.toggle('hidden', !showCuff);
 
   // SVV validity
   const svvBox = $('d-svv-box'), svvRes = $('d-svv-result'), failed = svvFailed();
@@ -1609,6 +1671,7 @@ function updateDashboard() {
   renderEchoCard(v);
   renderFlotrac();
   renderVent();
+  renderLabsSummary(v);
   $('d-framework').innerHTML = frameworkRead(v, p);
   updateGuideSteps();
   updateStatusStrip();
@@ -1650,10 +1713,11 @@ function renderEchoCard(v) {
   const list = $('d-echo-list');
   list.innerHTML = items.map(it => {
     const mark = it.state === 'met' ? '✓' : (it.state === 'unknown' ? '?' : '○');
+    const stateWord = it.state === 'met' ? 'Met' : (it.state === 'unknown' ? 'Unknown' : 'Pending');
     const inner = it.check
       ? '<label class="echo-check"><input type="checkbox" data-echo-check="' + it.key + '"' + (it.state === 'met' ? ' checked' : '') + '> <span>' + esc(it.label) + '</span></label>'
       : '<span>' + esc(it.label) + '</span>';
-    return '<li><span class="echo-mark ' + it.state + '">' + mark + '</span>' + inner + '</li>';
+    return '<li><span class="echo-mark ' + it.state + '">' + mark + '</span>' + inner + '<span class="echo-state ' + it.state + '">' + stateWord + '</span></li>';
   }).join('');
   list.querySelectorAll('[data-echo-check]').forEach(cb => cb.addEventListener('change', () => {
     e[cb.getAttribute('data-echo-check')] = cb.checked; persistDonors(); renderEchoCard(readVitals());
@@ -1685,6 +1749,20 @@ function renderEchoCard(v) {
     res.classList.remove('hidden'); res.className = 'echo-result ok';
     res.innerHTML = '<b>EF ' + dfmt(v.lvef, 0) + '% — at goal (≥55%).</b> Echo pathway complete.';
   }
+}
+
+/* Labs summary — the Labs worksheet group is inputs only, so the entered
+   values had nowhere to show (Jack, Dec 2: "Labs card not displaying any
+   information"). This renders the entered labs as a read-only summary.
+   Display only — no evaluation here; the organ board does that. */
+function renderLabsSummary(v) {
+  const set = (id, val, unit) => { const el = $(id); if (el) el.textContent = val === null ? '—' : val + (unit || ''); };
+  set('d-lab-ph', v.ph !== null ? dfmt(v.ph, 2) : null, '');
+  set('d-lab-na', v.na !== null ? dfmt(v.na, 0) : null, ' mEq/L');
+  set('d-lab-k', v.k !== null ? dfmt(v.k, 1) : null, ' mEq/L');
+  set('d-lab-lactate', v.lactate !== null ? dfmt(v.lactate, 1) : null, ' mmol/L');
+  set('d-lab-glucose', v.glucose !== null ? dfmt(v.glucose, 0) : null, ' mg/dL');
+  set('d-lab-uo', v.uo !== null ? dfmt(v.uo, 0) : null, ' mL/hr');
 }
 
 /* FloTrac panel — looks like the monitor, shows only when there is
@@ -1721,10 +1799,11 @@ function renderFlotrac() {
    as tidal volume ÷ (plateau − PEEP) from the photo's own numbers. */
 const VENT_CELLS = [
   ['mode', 'Mode', ''], ['fio2', 'FiO₂', '%'], ['peep', 'PEEP', 'cm H₂O'],
-  ['tv', 'Tidal volume', 'mL'], ['rrSet', 'Set rate', '/min'], ['rrTotal', 'Total rate', '/min'],
+  ['tv', 'Tidal volume', 'mL'], ['tvSet', 'Set tidal volume', 'mL'],
+  ['rrSet', 'Set rate', '/min'], ['rrTotal', 'Total rate', '/min'],
   ['ppeak', 'Peak pressure', 'cm H₂O'], ['pplat', 'Plateau pressure', 'cm H₂O'],
   ['pmean', 'Mean airway pressure', 'cm H₂O'], ['minuteVolume', 'Minute volume', 'L/min'],
-  ['etco2', 'EtCO₂', 'mmHg'], ['ieRatio', 'I:E ratio', '']
+  ['etco2', 'EtCO₂', 'mmHg'], ['ieRatio', 'I:E ratio', ''], ['spo2', 'SpO₂', '%']
 ];
 function ventCompliance(vals) {
   const tv = parseFloat(vals.tv), pp = parseFloat(vals.pplat), pe = parseFloat(vals.peep);
@@ -2122,6 +2201,7 @@ const FLOTRAC_PHOTO_FIELDS = [
 let photoDataUrl = null;
 let photoRead = null; // {values:{}, drips:[], unmapped:[], lessCertain:[]}
 let photoKind = 'auto'; // 'auto' until Novi identifies the screen, then 'monitor' | 'vent' | 'flotrac'
+let photoSource = 'camera'; // 'camera' opens the camera; 'upload' opens the plain file picker (screenshots)
 function photoFields() { return photoKind === 'vent' ? VENT_PHOTO_FIELDS : photoKind === 'flotrac' ? FLOTRAC_PHOTO_FIELDS : PHOTO_FIELDS; }
 function photoShow(step) {
   $('d-photo-modal').classList.remove('hidden');
@@ -2142,12 +2222,20 @@ function startPhoto(kind) {
   const copy = PHOTO_COPY[kind] || PHOTO_COPY.monitor;
   document.querySelector('#d-photo-modal h3').textContent = copy.title;
   document.querySelector('#d-photo-step1 .dash-note').textContent = copy.step1;
+  /* Upload mode is for screenshots: the pick button opens the plain file
+     picker (no capture attribute) so a screenshot can be chosen from
+     Photos/Files instead of the camera opening. */
+  $('d-photo-pick').textContent = photoSource === 'upload' ? 'Choose a screenshot' : 'Take or choose a photo';
+  if (photoSource === 'upload') {
+    document.querySelector('#d-photo-step1 .dash-note').textContent = 'Choose a screenshot from your photos or files — a monitor, ventilator, or FloTrac screen. The photo is sent to Novi to read — nothing fills in until you check the numbers and tap Confirm all.';
+  }
   photoShow(1);
 }
-$('d-photo-btn').addEventListener('click', () => startPhoto('auto'));
+$('d-photo-btn').addEventListener('click', () => { photoSource = 'camera'; startPhoto('auto'); });
+$('d-photo-upload-btn').addEventListener('click', () => { photoSource = 'upload'; startPhoto('auto'); });
 $('d-photo-cancel').addEventListener('click', photoHide);
 $('d-photo-close').addEventListener('click', photoHide);
-$('d-photo-pick').addEventListener('click', () => $('d-photo-input').click());
+$('d-photo-pick').addEventListener('click', () => $(photoSource === 'upload' ? 'd-photo-input-upload' : 'd-photo-input').click());
 function sendPhotoRead() {
   $('d-photo-status').textContent = 'Sending the photo to Novi.';
   api('/api/photo-read', {method:'POST', body: JSON.stringify({image: photoDataUrl, kind: photoKind})}).then(res => {
@@ -2172,8 +2260,7 @@ function sendPhotoRead() {
     photoShow(3);
   }).catch(() => { $('d-photo-status').textContent = 'Could not reach Novi. Check your connection and try again.'; });
 }
-$('d-photo-input').addEventListener('change', () => {
-  const file = $('d-photo-input').files && $('d-photo-input').files[0];
+function handlePhotoFile(file) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
@@ -2184,6 +2271,17 @@ $('d-photo-input').addEventListener('change', () => {
     sendPhotoRead();
   };
   reader.readAsDataURL(file);
+}
+$('d-photo-input').addEventListener('change', () => { handlePhotoFile($('d-photo-input').files && $('d-photo-input').files[0]); $('d-photo-input').value = ''; });
+$('d-photo-input-upload').addEventListener('change', () => { handlePhotoFile($('d-photo-input-upload').files && $('d-photo-input-upload').files[0]); $('d-photo-input-upload').value = ''; });
+/* Fluids / other meds free text — an Enter button that saves the text and
+   confirms it (Jack, Dec 2). The textarea already saves on input; the
+   button makes the save explicit. */
+$('d-rx-enter').addEventListener('click', () => {
+  $('d-rx').dispatchEvent(new Event('input', {bubbles:true}));
+  const msg = $('d-rx-msg');
+  msg.textContent = 'Saved.';
+  setTimeout(() => { msg.textContent = ''; }, 2500);
 });
 /* Confirm-all: every value in the modal is applied as shown. The user
    verifies the numbers and fixes any that are wrong first, so nothing

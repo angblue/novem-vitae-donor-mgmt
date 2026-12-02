@@ -370,6 +370,44 @@
   .handoff-footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);text-align:center;font-size:13px;color:var(--muted)}
   .handoff-footer a{color:var(--navy);font-weight:600}
   .handoff-color-dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+  /* Triage board + due list (Dec 2, 2026) */
+  .tab-bar{display:flex;gap:8px;margin:14px 0 0}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:10px 10px 0 0;padding:9px 16px;font-size:14px;font-weight:600;color:var(--navy);cursor:pointer;border-bottom:none}
+  .tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .triage-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;cursor:pointer;background:#fff}
+  .triage-row:hover{border-color:var(--steel)}
+  .triage-row.active{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy)}
+  .triage-dot{width:12px;height:12px;border-radius:50%;flex:none}
+  .triage-main{flex:1;min-width:0}
+  .triage-status{font-weight:700;font-size:13px}
+  .triage-status.urgent{color:var(--red)}
+  .triage-status.duesoon{color:#8a5a00}
+  .triage-status.ontrack{color:#4f7a4f}
+  .triage-status.nodata{color:var(--muted)}
+  .triage-status.closed{color:var(--muted)}
+  .triage-sub{font-size:12px;color:var(--muted)}
+  .due-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--steel);border-radius:10px;margin-top:8px;background:#fff}
+  .due-row.urgent{border-left-color:var(--red)}
+  .due-row.due-soon{border-left-color:#d9902f}
+  .due-row.on-track{border-left-color:#7a8b7a}
+  .due-row.missing{border-left-color:#9aa5b1}
+  .due-main{flex:1;min-width:0}
+  .due-label{font-weight:700;font-size:13px}
+  .due-detail{font-size:12px;color:var(--muted)}
+  .due-time{font-size:12px;font-weight:700;white-space:nowrap}
+  .due-actions{display:flex;gap:6px;flex:none}
+  .due-actions button{padding:5px 10px;font-size:12px}
+  .due-row.rec{cursor:pointer}
+  .due-row.rec:hover{border-color:var(--navy)}
+  /* Brain-death review tab */
+  .bd-flag{padding:10px 12px;border-radius:10px;margin-top:8px;font-size:13px;border:1px solid var(--line)}
+  .bd-flag.ok{background:#eef4ee;border-color:#b8cdb8;color:#33502f}
+  .bd-flag.warn{background:#fdf6e3;border-color:#e3c878;color:#6b4e00}
+  .bd-flag.bad{background:#fdecea;border-color:#e8a49a;color:#7a241d}
+  .bd-exam-row{display:grid;grid-template-columns:1fr 170px 190px;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+  .bd-exam-row label{display:block}
+  .bd-exam-row .hint{font-size:12px;color:var(--muted);font-weight:normal}
+  .note-pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0}
 </style>
 </head>
 <body>
@@ -426,11 +464,23 @@
     </div>
 
     <!-- Donor Dashboard (Slice 1) -->
-    <div id="dashboard">
+    <div class="tab-bar" id="d-tab-bar">
+    <button type="button" class="tab on" id="d-tab-dashboard">Dashboard</button>
+    <button type="button" class="tab" id="d-tab-bd">Brain-death review</button>
+  </div>
+  <div id="dashboard">
       <h2 id="d-donor-title">Donor Dashboard</h2>
       <p class="muted">Structured donor data. Everything here is recommendation language only — this tool never writes orders. Values are the ones you enter; nothing is monitored live.</p>
 
-      <div class="donor-bar" id="donor-bar">
+      <div class="card" id="d-triage-card">
+    <h3>Triage</h3>
+    <div id="d-triage-body"></div>
+  </div>
+  <div class="card" id="d-due-card">
+    <h3>Due now</h3>
+    <div id="d-due-list"></div>
+  </div>
+  <div class="donor-bar" id="donor-bar">
         <div id="donor-chips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
         <button type="button" class="btn-secondary" id="donor-new-btn">+ New donor</button>
         <button type="button" class="btn-ghost" id="donor-receive-btn">Receive handover</button>
@@ -466,6 +516,7 @@
           <div><label for="d-sex">Sex</label><select id="d-sex"><option value="">— select —</option><option value="M">Male</option><option value="F">Female</option></select></div>
           <div><label for="d-height">Height (cm)</label><input type="number" id="d-height" min="30" max="250" step="0.1" inputmode="decimal" placeholder="e.g. 178"></div>
           <div><label for="d-weight">Weight (kg)</label><input type="number" id="d-weight" min="1" max="300" step="0.1" inputmode="decimal" placeholder="e.g. 80"></div>
+          <div><label for="d-bd-declared">Brain-death declared</label><input type="datetime-local" id="d-bd-declared"></div>
         </div>
         <div class="profile-field">
           <label for="d-admit">Admission reason</label>
@@ -603,6 +654,7 @@
           <div><label for="d-map">MAP (mmHg) — direct</label><input type="number" id="d-map" step="1" inputmode="numeric" placeholder="e.g. 58"></div>
           <div><label for="d-cvp">CVP (mmHg)</label><input type="number" id="d-cvp" step="0.5" inputmode="decimal" placeholder="e.g. 3"></div>
           <div><label for="d-hr">Heart rate (bpm)</label><input type="number" id="d-hr" step="1" inputmode="numeric" placeholder="e.g. 112"></div>
+          <div><label for="d-temp">Core temp (°C)</label><input type="number" id="d-temp" min="30" max="45" step="0.1" inputmode="decimal" placeholder="e.g. 36.5"></div>
           <div><label for="d-lvef">LVEF (%) — echo</label><input type="number" id="d-lvef" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 55"></div>
           <div><label for="d-sf">Shortening fraction (%) — echo</label><input type="number" id="d-sf" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 32"></div>
         </div></div>
@@ -817,6 +869,12 @@
           <button type="button" data-interv="Vent change">Vent change</button>
           <button type="button" data-interv="Labs drawn">Labs drawn</button>
           <button type="button" data-interv="Echo done">Echo done</button>
+          <button type="button" data-interv="Hydrocortisone given">Hydrocortisone given</button>
+          <button type="button" data-interv="Free-water flush given">Free-water flush given</button>
+          <button type="button" data-interv="K replacement given">K replacement given</button>
+          <button type="button" data-interv="Mg replacement given">Mg replacement given</button>
+          <button type="button" data-interv="PO4 replacement given">PO4 replacement given</button>
+          <button type="button" data-interv="Ca replacement given">Ca replacement given</button>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <input type="text" id="d-interv-note" placeholder="Add a note, e.g. LR 500 mL given" autocomplete="off" style="flex:1 1 240px">
@@ -835,6 +893,7 @@
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0">
         <button type="button" class="btn-secondary" id="d-handoff-btn">📋 Handoff report</button>
+        <button type="button" class="btn-secondary" id="d-note-btn">📋 Chart note</button>
         <button type="button" class="btn-secondary" id="d-close-case-btn">Close case</button>
       </div>
 
@@ -897,6 +956,26 @@
           </div>
         </div>
       </div>
+      <div class="handoff-modal hidden" id="d-note-modal">
+        <div class="handoff-card">
+          <div class="handoff-header">
+            <div class="handoff-eyebrow">Novem Vitae · Donor management note</div>
+            <h3>Donor <span id="d-note-optn">—</span> <span class="handoff-color-dot" id="d-note-dot"></span></h3>
+            <div class="handoff-when" id="d-note-when"></div>
+            <hr class="handoff-rule">
+          </div>
+          <div class="handoff-body">
+            <pre class="note-pre" id="d-note-body"></pre>
+            <div class="handoff-footer">Summary of values entered — not orders. Confirm everything with the AOC / medical director.</div>
+            <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+              <button type="button" class="btn-primary" id="d-note-copy">Copy text</button>
+              <button type="button" class="btn-secondary" id="d-note-email">Email</button>
+              <button type="button" class="btn-secondary" id="d-note-download">Download</button>
+              <button type="button" class="btn-ghost" id="d-note-close">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="handoff-modal hidden" id="d-closecase-modal">
         <div class="handoff-card">
           <div class="handoff-header">
@@ -926,6 +1005,58 @@
         </div>
       </div>
       <div class="disclaimer"><b>Recommendation language only.</b> This dashboard never writes orders. Discuss every suggested step with the AOC or medical director before acting.</div>
+    </div>
+
+    <div id="bd-tab" class="hidden">
+      <div class="card">
+        <h2>Brain-death declaration review</h2>
+        <p class="muted">A checklist against the brain-death note in iTransplant. This tab checks for confounders — it does not declare brain death, and it adds nothing to the due list. The declaration itself lives in iTransplant.</p>
+        <div id="d-bd-flags"></div>
+      </div>
+      <div class="card">
+        <h3>Declaration</h3>
+        <div class="dash-grid">
+          <div><label for="d-bd-declared-tab">Brain-death declared</label><input type="datetime-local" id="d-bd-declared-tab"></div>
+        </div>
+        <p class="dash-note" id="d-bd-declared-note"></p>
+      </div>
+      <div class="card">
+        <h3>Temperature</h3>
+        <p class="dash-note">Core temperature is checked every 4 hours. A temperature below 36°C at any point in the last 24 hours is a confounder for the brain-death exam.</p>
+        <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+          <div><label for="d-bd-temp">Core temp (°C)</label><input type="number" id="d-bd-temp" min="30" max="45" step="0.1" inputmode="decimal" placeholder="e.g. 36.5" style="max-width:140px"></div>
+          <button type="button" class="btn-secondary" id="d-bd-temp-log">Log temperature</button>
+        </div>
+        <div id="d-bd-temp-list" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h3>Paralytics</h3>
+        <p class="dash-note">Log any paralytic given. A paralytic given close to the exam can interfere — confirm clearance (train-of-four) before relying on the exam.</p>
+        <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+          <div><label for="d-bd-paralytic-drug">Drug</label>
+            <select id="d-bd-paralytic-drug">
+              <option>Rocuronium</option>
+              <option>Vecuronium</option>
+              <option>Pancuronium</option>
+              <option>Cisatracurium</option>
+              <option>Atracurium</option>
+              <option>Succinylcholine</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div><label for="d-bd-paralytic-time">Given at</label><input type="datetime-local" id="d-bd-paralytic-time"></div>
+          <button type="button" class="btn-secondary" id="d-bd-paralytic-log">Log paralytic</button>
+        </div>
+        <div id="d-bd-paralytic-list" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h3>Neuro exam</h3>
+        <p class="dash-note">One line per component, checked against the iTransplant note. "Absent" means the response was tested and absent; "Not recorded" means it was not tested or not written down.</p>
+        <div id="d-bd-neuro"></div>
+        <div style="margin-top:14px">
+          <button type="button" class="btn-primary" id="d-bd-send-novi">Send BD summary to Novi</button>
+        </div>
+      </div>
     </div>
 
     <h2>Try a worked example</h2>
@@ -1180,7 +1311,7 @@ async function loadSampleCases() {
    Pure front-end. Every threshold comes from the Donor Management Guide;
    nothing here is a dose, an order, or a number invented by the page.
    PBW = IBW (Devine) for vent settings. */
-const DASH_FIELDS = ['d-optn','d-age','d-sex','d-height','d-weight','d-admit','d-admit-other','d-pmh-other','d-art-sbp','d-art-dbp','d-cuff-sbp','d-cuff-dbp','d-map-source','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-rx'];
+const DASH_FIELDS = ['d-optn','d-age','d-sex','d-height','d-weight','d-admit','d-admit-other','d-pmh-other','d-bd-declared','d-art-sbp','d-art-dbp','d-cuff-sbp','d-cuff-dbp','d-map-source','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-temp','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-rx'];
 const DASH_CHECKS = ['d-svv-vent','d-svv-tv','d-svv-rhythm','d-svv-spont','d-svv-chest'];
 const DASH_KEY = 'dm_dashboard_v1';
 const SVV_CHECKS = [
@@ -1336,7 +1467,7 @@ function readVitals() {
     artSbp: dnum('d-art-sbp'), artDbp: dnum('d-art-dbp'),
     cuffSbp: dnum('d-cuff-sbp'), cuffDbp: dnum('d-cuff-dbp'),
     mapDirect: dnum('d-map'),
-    cvp: dnum('d-cvp'), svv: dnum('d-svv'), hr: dnum('d-hr'),
+    cvp: dnum('d-cvp'), svv: dnum('d-svv'), hr: dnum('d-hr'), temp: dnum('d-temp'),
     spo2: dnum('d-spo2'), uo: dnum('d-uo'), lvef: dnum('d-lvef'), sf: dnum('d-sf'), pao2: dnum('d-pao2'),
     fio2raw, fio2, peep: dnum('d-peep'), tv: dnum('d-tv'), ph: dnum('d-ph'),
     paco2: dnum('d-paco2'), na: dnum('d-na'), k: dnum('d-k'),
@@ -1581,6 +1712,712 @@ function frameworkRead(v, p) {
   return parts.join(' ');
 }
 
+/* ---------------------------------------------------------------------------
+   Due list + triage + chart note + brain-death review (Dec 2, 2026)
+   Due items are DERIVED, never stored: computeDueItems(donor, lastEval, now)
+   reads the donor record's fields/readings/interventions/recs/echo and
+   returns the list. Only dismissals and discontinued timers live on the
+   record (d.due). Pediatric donors get timing items only — no adult
+   thresholds, no MAP floor, no DI definition.
+   --------------------------------------------------------------------------- */
+
+/* --- Pure value helpers: read from a donor record's fields, not the DOM,
+   so the triage board can score donors that are not on screen. --- */
+function numField(fields, id) {
+  const v = fields ? fields[id] : undefined;
+  if (v === null || v === undefined || String(v).trim() === '') return null;
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : null;
+}
+function vitalsFromFields(fields) {
+  const fio2raw = numField(fields, 'd-fio2');
+  const fio2 = fio2raw === null ? null : (fio2raw > 1 ? fio2raw / 100 : fio2raw);
+  const resolved = resolveMap(numField(fields, 'd-art-sbp'), numField(fields, 'd-art-dbp'), numField(fields, 'd-cuff-sbp'), numField(fields, 'd-cuff-dbp'), numField(fields, 'd-map'), (fields && fields['d-map-source']) || 'art');
+  const pao2 = numField(fields, 'd-pao2');
+  const pf = (pao2 !== null && fio2 !== null && fio2 > 0) ? pao2 / fio2 : null;
+  const w = numField(fields, 'd-weight');
+  const uo = numField(fields, 'd-uo');
+  const uoKg = (uo !== null && w !== null && w > 0) ? uo / w : null;
+  const p = profileFromFields(fields);
+  return {
+    map: resolved.map, mapUsed: resolved.used,
+    artSbp: numField(fields, 'd-art-sbp'), artDbp: numField(fields, 'd-art-dbp'),
+    cuffSbp: numField(fields, 'd-cuff-sbp'), cuffDbp: numField(fields, 'd-cuff-dbp'),
+    mapDirect: numField(fields, 'd-map'),
+    cvp: numField(fields, 'd-cvp'), svv: numField(fields, 'd-svv'), hr: numField(fields, 'd-hr'),
+    temp: numField(fields, 'd-temp'),
+    spo2: numField(fields, 'd-spo2'), uo: uo, lvef: numField(fields, 'd-lvef'), sf: numField(fields, 'd-sf'), pao2: pao2,
+    fio2raw: fio2raw, fio2: fio2, peep: numField(fields, 'd-peep'), tv: numField(fields, 'd-tv'), ph: numField(fields, 'd-ph'),
+    paco2: numField(fields, 'd-paco2'), na: numField(fields, 'd-na'), k: numField(fields, 'd-k'),
+    lactate: numField(fields, 'd-lactate'), glucose: numField(fields, 'd-glucose'), rx: (fields && fields['d-rx']) || null,
+    pf: pf, uoKg: uoKg, ibw: p.ibw, pbw: p.pbw
+  };
+}
+function profileFromFields(fields) {
+  const age = numField(fields, 'd-age');
+  const sex = (fields && fields['d-sex']) || '';
+  const h = numField(fields, 'd-height');
+  const w = numField(fields, 'd-weight');
+  let ibw = null;
+  if (h !== null && h > 0 && (sex === 'M' || sex === 'F')) {
+    ibw = (sex === 'M' ? 50 : 45.5) + 2.3 * (h / 2.54 - 60);
+  }
+  return {age: age, sex: sex, h: h, w: w, ibw: ibw, pbw: ibw, isPeds: age !== null && age < 18};
+}
+function tsMs(iso) {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? t : null;
+}
+function lastReadingTs(d) {
+  const rs = d.readings || [];
+  if (!rs.length) return null;
+  return tsMs(rs[rs.length - 1].ts);
+}
+/* Echo pathway items, pure — mirrors renderEchoCard's five items.
+   pressorList is the donor record's drips; vasopressin for DI does not
+   count as being on pressors. */
+function echoItems(v, e, pressorList) {
+  const list = pressorList || [];
+  let onPressors = false;
+  list.forEach(function(pp) { if (canonicalDripName(pp.name).key !== 'vasopressin') onPressors = true; });
+  const tank = v.cvp === null ? 'unknown' : (v.cvp >= 4 && v.cvp <= 12 ? 'met' : 'pending');
+  return [
+    {key:'tank', label:'Full tank — CVP 4–12 mmHg' + (v.cvp !== null ? ' (now ' + v.cvp + ')' : ' (enter CVP)'), state: tank},
+    {key:'solumedrol', label:'Solu-Medrol given', state: e.solumedrol ? 'met' : 'pending'},
+    {key:'t4', label:'T4 given', state: e.t4 ? 'met' : 'pending'},
+    {key:'time', label:'Heart has had time to recover', state: e.time ? 'met' : 'pending'},
+    {key:'off', label:'Off all pressors' + (onPressors ? ' (' + list.map(function(pp) { return pp.name; }).join(', ') + ' still running)' : '') + ' — vasopressin for DI doesn’t count', state: onPressors ? 'pending' : 'met'}
+  ];
+}
+/* DMG parameters that show in the Missing group, in scorecard order.
+   Pressor count is deliberately NOT listed: an empty drips list means
+   "on no pressors", which is a met goal, and the app cannot tell it
+   apart from "not entered". */
+const MISSING_PARAMS = [
+  {key:'map', dmg:1, label:'MAP', test:function(v) { return v.map !== null; }},
+  {key:'cvp', dmg:2, label:'CVP or SVV', test:function(v) { return v.cvp !== null || v.svv !== null; }},
+  {key:'cardiac', dmg:3, label:'LVEF or shortening fraction', test:function(v) { return v.lvef !== null || v.sf !== null; }},
+  {key:'ph', dmg:4, label:'pH', test:function(v) { return v.ph !== null; }},
+  {key:'pf', dmg:5, label:'P:F ratio (PaO2 + FiO2)', test:function(v) { return v.pf !== null; }},
+  {key:'na', dmg:6, label:'Sodium', test:function(v) { return v.na !== null; }},
+  {key:'glucose', dmg:7, label:'Glucose', test:function(v) { return v.glucose !== null; }},
+  {key:'uo', dmg:8, label:'Urine output', test:function(v) { return v.uo !== null; }}
+];
+const DUE_SEV = {urgent:0, 'due-soon':1, 'on-track':2, missing:3};
+const DUE_PARAM_RANK = {'map-low':0, pf:1, ph:2, na:3, glucose:4, uo:5, cardiac:6, di:7, hrt:8, 'map-high':9};
+function lastIntervention(d, text) {
+  const list = (d.interventions || []).filter(function(iv) { return iv.text === text; });
+  return list.length ? list[list.length - 1] : null;
+}
+function lastReadingWith(d, pred) {
+  const list = (d.readings || []).filter(pred);
+  return list.length ? list[list.length - 1] : null;
+}
+function computeDueItems(d, lastEval, now) {
+  now = now || Date.now();
+  const e = ensureEcho(d) || {solumedrol:false, t4:false, time:false, alerted:false, done:false, reechoDue:null};
+  const due = ensureDue(d) || {dismissed:[], dc:[]};
+  const v = vitalsFromFields(d.fields || {});
+  const p = profileFromFields(d.fields || {});
+  const items = [];
+  const isPeds = !!p.isPeds;
+  const HOUR = 3600 * 1000;
+  function dismissed(kind, key) {
+    let hit = null;
+    due.dismissed.forEach(function(x) { if (x.kind === kind && x.key === key) hit = x; });
+    if (!hit) return false;
+    /* A dismissal stands until a newer reading is saved; then the item
+       re-appears if the condition still holds. */
+    const lastTs = lastReadingTs(d);
+    if (lastTs === null) return true;
+    if (hit.lastReadingTs === null || hit.lastReadingTs === undefined) return false;
+    return lastTs <= hit.lastReadingTs;
+  }
+  function discontinued(kind, key) {
+    return due.dc.some(function(x) { return x.kind === kind && x.key === key; });
+  }
+  function timed(kind, key, label, detail, dueAt, timer) {
+    if (dismissed(kind, key)) return;
+    if (now >= dueAt) items.push({kind:kind, key:key, sev:'urgent', label:label, detail:detail, dueAt:dueAt, timer:!!timer});
+    else if (dueAt - now <= HOUR) items.push({kind:kind, key:key, sev:'due-soon', label:label, detail:detail, dueAt:dueAt, timer:!!timer});
+  }
+  /* D1 — recheck */
+  if (d.recheckDue) {
+    timed('recheck', 'recheck:' + d.recheckDue, 'Recheck due', 'Recheck was due ' + fmtTime(new Date(d.recheckDue)), d.recheckDue, false);
+  }
+  /* D2 — ABG 30 min after a vent change; cleared by a reading with pH
+     saved after the vent change. */
+  const ventIv = lastIntervention(d, 'Vent change');
+  if (ventIv) {
+    const vt = tsMs(ventIv.ts);
+    const phReading = vt === null ? null : lastReadingWith(d, function(r) { return r.ph !== null && r.ph !== undefined && tsMs(r.ts) !== null && tsMs(r.ts) > vt; });
+    if (!phReading && vt !== null) {
+      timed('abg', 'abg:' + vt, 'ABG due (30 min after vent change)', 'Vent changed ' + fmtTime(new Date(vt)) + ' — no pH saved since', vt + 30 * 60 * 1000, false);
+    }
+  }
+  /* D3 — labs q6h, anchored to the last labs drawn or the last saved
+     reading that carried lab values. */
+  const labsIv = lastIntervention(d, 'Labs drawn');
+  const labsReading = lastReadingWith(d, function(r) { return r.na !== null || r.k !== null || r.lactate !== null || r.ph !== null || r.paco2 !== null; });
+  const labsAnchor = Math.max(labsIv ? tsMs(labsIv.ts) || 0 : 0, labsReading ? tsMs(labsReading.ts) || 0 : 0);
+  if (labsAnchor) {
+    timed('labs', 'labs:' + labsAnchor, 'Labs due', 'Last labs ' + fmtTime(new Date(labsAnchor)) + ' — q6h cadence', labsAnchor + 6 * HOUR, false);
+  }
+  /* D4 — re-echo (EF was below 55%). */
+  if (e.reechoDue) {
+    timed('reecho', 'reecho:' + e.reechoDue, 'Re-echo due', 'EF was below 55% — re-echo due ' + fmtTime(new Date(e.reechoDue)), e.reechoDue, false);
+  }
+  /* D5 — serial echo, first window 12 h after Echo done; suppressed
+     while the D4 re-echo timer is live, so echo never appears twice. */
+  const echoIv = lastIntervention(d, 'Echo done');
+  if (echoIv && !e.reechoDue) {
+    const et = tsMs(echoIv.ts);
+    if (et !== null) timed('echo', 'echo:' + et, 'Repeat echo due (12–24 h window)', 'Echo done ' + fmtTime(new Date(et)), et + 12 * HOUR, false);
+  }
+  if (!isPeds) {
+    /* D6 — MAP > 95 sustained: last two readings, both > 95, ≥30 min apart. */
+    const rs = (d.readings || []).filter(function(r) { return r.map !== null && r.map !== undefined; });
+    if (rs.length >= 2) {
+      const a = rs[rs.length - 2], b = rs[rs.length - 1];
+      const at = tsMs(a.ts), bt = tsMs(b.ts);
+      if (at !== null && bt !== null && a.map > 95 && b.map > 95 && bt - at >= 30 * 60 * 1000) {
+        if (!dismissed('map-high', 'map-high:' + bt)) items.push({kind:'map-high', key:'map-high:' + bt, sev:'urgent', label:'MAP > 95 sustained 30 min', detail:'MAP ' + Math.round(a.map) + ' → ' + Math.round(b.map) + ' mmHg, ' + fmtTime(new Date(at)) + ' – ' + fmtTime(new Date(bt)), dueAt:bt, timer:false});
+      }
+    }
+    /* MAP tiers (Angela, Dec 2): <50 urgent on a single reading,
+       50–60 attention (due-soon), >60 on track. */
+    if (v.map !== null) {
+      if (v.map < 50) {
+        if (!dismissed('map-low', 'map-low:urgent')) items.push({kind:'map-low', key:'map-low:urgent', sev:'urgent', label:'MAP below 50', detail:'MAP ' + Math.round(v.map) + ' mmHg — single reading under 50', dueAt:null, timer:false});
+      } else if (v.map < 60) {
+        if (!dismissed('map-low', 'map-low:soon')) items.push({kind:'map-low', key:'map-low:soon', sev:'due-soon', label:'MAP 50–60 — needs attention', detail:'MAP ' + Math.round(v.map) + ' mmHg — treat toward ≥65', dueAt:null, timer:false});
+      }
+    }
+    /* Out-of-range DMG parameters (worksheet values). */
+    const out = [];
+    if (v.pf !== null && v.pf < 300) out.push({kind:'pf', label:'P:F below 300', detail:'P:F ' + Math.round(v.pf) + ' (PaO2 ' + v.pao2 + ' on FiO2 ' + Math.round(v.fio2 * 100) + '%)'});
+    if (v.ph !== null && (v.ph < 7.3 || v.ph > 7.5)) out.push({kind:'ph', label:'pH outside 7.3–7.5', detail:'pH ' + v.ph});
+    if (v.na !== null && v.na > 155) out.push({kind:'na', label:'Sodium above 155', detail:'Na ' + v.na + ' mEq/L'});
+    if (v.glucose !== null && v.glucose > 180) out.push({kind:'glucose', label:'Glucose above 180', detail:'Glucose ' + v.glucose + ' mg/dL'});
+    if (v.uoKg !== null && v.uoKg < 0.5) out.push({kind:'uo', label:'Urine output below 0.5 mL/kg/h', detail:'UO ' + v.uo + ' mL/h (' + v.uoKg.toFixed(1) + ' mL/kg/h)'});
+    const cardEntered = v.lvef !== null || v.sf !== null;
+    const cardOk = (v.lvef !== null && v.lvef >= 50) || (v.sf !== null && v.sf >= 30);
+    if (cardEntered && !cardOk) out.push({kind:'cardiac', label:'Cardiac function below DMG range', detail:'LVEF ' + (v.lvef === null ? '—' : v.lvef) + '% / SF ' + (v.sf === null ? '—' : v.sf) + '%'});
+    out.forEach(function(o) {
+      if (!dismissed(o.kind, o.kind)) items.push({kind:o.kind, key:o.kind, sev:'urgent', label:o.label, detail:o.detail, dueAt:null, timer:false});
+    });
+    /* D7 — possible DI from the latest reading. */
+    const lr = (d.readings || []).length ? d.readings[d.readings.length - 1] : null;
+    if (lr && lr.uo !== null && lr.uo !== undefined && p.w !== null && p.w > 0) {
+      const uoKgR = lr.uo / p.w;
+      if (uoKgR > 4) {
+        const lt = tsMs(lr.ts);
+        const key = 'di:' + lt;
+        if (lr.na !== null && lr.na !== undefined && lr.na >= 145) {
+          if (!dismissed('di', key)) items.push({kind:'di', key:key, sev:'urgent', label:'Possible DI — check Na / osm', detail:'UO ' + uoKgR.toFixed(1) + ' mL/kg/h with Na ' + lr.na, dueAt:lt, timer:false});
+        } else {
+          if (!dismissed('di', key)) items.push({kind:'di', key:key, sev:'due-soon', label:'UO > 4 mL/kg/h — check Na', detail:'UO ' + uoKgR.toFixed(1) + ' mL/kg/h', dueAt:lt, timer:false});
+        }
+      }
+    }
+    /* D8 — HRT trigger (LVEF < 45%). Wording approved Dec 2. */
+    if (v.lvef !== null && v.lvef < 45) {
+      if (!dismissed('hrt', 'hrt')) items.push({kind:'hrt', key:'hrt', sev:'urgent', label:'Consider hormonal resuscitation', detail:'LVEF ' + v.lvef + '% — discuss with the AOC / medical director', dueAt:null, timer:false});
+    }
+  }
+  /* D9 — echo pathway status line. Status only: the echo card's one-time
+     "Ready for ECHO" signal stays the only echo alert, so the alerted
+     variant here is an on-track line with the fired time, not an urgent
+     item. */
+  const ei = echoItems(v, e, d.pressors);
+  const metCount = ei.filter(function(i) { return i.state === 'met'; }).length;
+  if (e.done) {
+    items.push({kind:'echo-path', key:'echo-path', sev:'on-track', label:'Echo done', detail:'Pathway complete — ' + metCount + ' of 5 met', dueAt:null, timer:false, status:true});
+  } else if (e.alerted) {
+    items.push({kind:'echo-path', key:'echo-path', sev:'on-track', label:'Echo pathway: 5 of 5 met', detail:'Ready for ECHO signal fired ' + (e.alertedAt ? fmtTime(new Date(e.alertedAt)) : 'at an unknown time') + ' — see the echo card', dueAt:null, timer:false, status:true});
+  } else {
+    const missingEcho = ei.filter(function(i) { return i.state !== 'met'; }).map(function(i) { return i.label + ' (' + i.state + ')'; }).join(' · ');
+    items.push({kind:'echo-path', key:'echo-path', sev:'on-track', label:'Echo pathway: ' + metCount + ' of 5 met', detail:missingEcho || 'All items met', dueAt:null, timer:false, status:true});
+  }
+  /* D10 — missing DMG values (adults only; own grey group, never urgent). */
+  if (!isPeds) {
+    MISSING_PARAMS.forEach(function(mp) {
+      if (!mp.test(v)) {
+        const key = 'missing:' + mp.key;
+        if (!dismissed('missing', key)) items.push({kind:'missing', key:key, sev:'missing', label:'Missing: ' + mp.label + ' (DMG #' + mp.dmg + ')', detail:'No value entered', dueAt:null, timer:false});
+      }
+    });
+  }
+  /* D11 — pending recs ARE the due-list line for that action (linked,
+     not duplicated). */
+  (d.recs || []).filter(function(r) { return r.status === 'pending'; }).forEach(function(r) {
+    items.push({kind:'rec', key:'rec:' + r.id, sev:'due-soon', label:'Novi: ' + r.text, detail:'Pending since ' + fmtTime(new Date(r.at)) + (r.target ? ' (target ' + r.target + ')' : ''), dueAt:tsMs(r.at), timer:false, recId:r.id});
+  });
+  /* D12 — Solu-Medrol redose 24 h after the echo-card tick. */
+  if (e.solumedrol && e.solumedrolAt) {
+    const key = 'solumedrol:' + e.solumedrolAt;
+    if (!discontinued('solumedrol', key)) timed('solumedrol', key, 'Solu-Medrol redose due', 'Given ' + fmtTime(new Date(e.solumedrolAt)) + ' — 24 h redose', e.solumedrolAt + 24 * HOUR, true);
+  }
+  /* D13 — hydrocortisone q6h. */
+  const hydroIv = lastIntervention(d, 'Hydrocortisone given');
+  if (hydroIv) {
+    const ht = tsMs(hydroIv.ts);
+    if (ht !== null) {
+      const key = 'hydro:' + ht;
+      if (!discontinued('hydro', key)) timed('hydro', key, 'Hydrocortisone due (q6h)', 'Last given ' + fmtTime(new Date(ht)), ht + 6 * HOUR, true);
+    }
+  }
+  /* D14 — GOLM free-water flush q4h while Na > 155 (NG/OG only). */
+  if (!isPeds && v.na !== null && v.na > 155) {
+    const flushIv = lastIntervention(d, 'Free-water flush given');
+    const key = 'flush:' + (flushIv ? tsMs(flushIv.ts) : 'none');
+    if (!discontinued('flush', key)) {
+      if (!flushIv) {
+        if (!dismissed('flush', key)) items.push({kind:'flush', key:key, sev:'urgent', label:'Free-water flush due (Na > 155)', detail:'Na ' + v.na + ' — no flush logged (GOLM: 300 cc q4h via NG/OG)', dueAt:null, timer:true});
+      } else {
+        const ft = tsMs(flushIv.ts);
+        if (ft !== null) timed('flush', key, 'Free-water flush due (Na > 155)', 'Last flush ' + fmtTime(new Date(ft)) + ' — q4h', ft + 4 * HOUR, true);
+      }
+    }
+  }
+  /* D15 — electrolyte rechecks after replacement; cleared by Labs drawn. */
+  const ELEC = [
+    {name:'K', chip:'K replacement given', hours:2},
+    {name:'Mg', chip:'Mg replacement given', hours:6},
+    {name:'PO4', chip:'PO4 replacement given', hours:6},
+    {name:'Ca', chip:'Ca replacement given', hours:6}
+  ];
+  ELEC.forEach(function(el) {
+    const iv = lastIntervention(d, el.chip);
+    if (!iv) return;
+    const it = tsMs(iv.ts);
+    if (it === null) return;
+    const clearedByLabs = labsIv && tsMs(labsIv.ts) !== null && tsMs(labsIv.ts) > it;
+    if (clearedByLabs) return;
+    const key = 'elec-' + el.name + ':' + it;
+    if (!discontinued('elec-' + el.name, key)) timed('elec-' + el.name, key, 'Recheck ' + el.name + ' (' + el.hours + ' h after replacement)', el.name + ' replaced ' + fmtTime(new Date(it)), it + el.hours * HOUR, true);
+  });
+  /* D16 — core temperature q4h, anchored to the last logged temp. */
+  const b = ensureBd(d) || {tempLog:[]};
+  const tempEntries = (b.tempLog || []).filter(function(t) { return t.temp !== null && t.temp !== undefined; });
+  if (tempEntries.length) {
+    const lastT = tempEntries[tempEntries.length - 1];
+    const tt = tsMs(lastT.ts);
+    if (tt !== null) {
+      const key = 'temp:' + tt;
+      if (!discontinued('temp', key)) timed('temp', key, 'Core temperature due (q4h)', 'Last temp ' + lastT.temp + ' °C at ' + fmtTime(new Date(tt)), tt + 4 * HOUR, true);
+    }
+  }
+  /* Sort: urgent first (most overdue first), then due-soon (earliest
+     due first), then on-track status lines, then missing. */
+  items.sort(function(a, b) {
+    const s = DUE_SEV[a.sev] - DUE_SEV[b.sev];
+    if (s) return s;
+    const da = a.dueAt === null || a.dueAt === undefined ? Infinity : a.dueAt;
+    const db = b.dueAt === null || b.dueAt === undefined ? Infinity : b.dueAt;
+    if (da !== db) return da - db;
+    const ra = DUE_PARAM_RANK[a.kind] === undefined ? 50 : DUE_PARAM_RANK[a.kind];
+    const rb = DUE_PARAM_RANK[b.kind] === undefined ? 50 : DUE_PARAM_RANK[b.kind];
+    return ra - rb;
+  });
+  return items;
+}
+function fmtDue(dueAt, now) {
+  if (!dueAt) return '';
+  const diff = dueAt - now;
+  if (diff <= 0) {
+    const mins = Math.round(-diff / 60000);
+    if (mins < 60) return 'overdue by ' + mins + ' min (due ' + fmtTime(new Date(dueAt)) + ')';
+    return 'overdue by ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min (due ' + fmtTime(new Date(dueAt)) + ')';
+  }
+  const mins = Math.round(diff / 60000);
+  if (mins < 60) return 'due in ' + mins + ' min (' + fmtTime(new Date(dueAt)) + ')';
+  return 'due in ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min (' + fmtTime(new Date(dueAt)) + ')';
+}
+function renderDueList() {
+  const el = $('d-due-list');
+  if (!el) return;
+  const d = activeDonor();
+  if (!d) { el.innerHTML = '<p class="muted">No donor selected.</p>'; return; }
+  const now = Date.now();
+  const items = computeDueItems(d, lastEval, now);
+  const actionable = items.filter(function(i) { return i.sev === 'urgent' || i.sev === 'due-soon'; });
+  const status = items.filter(function(i) { return i.sev === 'on-track'; });
+  const missing = items.filter(function(i) { return i.sev === 'missing'; });
+  if (!items.length) { el.innerHTML = '<p class="muted">Nothing due — all on track.</p>'; return; }
+  let html = '';
+  actionable.forEach(function(it) {
+    html += '<div class="due-row ' + it.sev + (it.kind === 'rec' ? ' rec' : '') + '">'
+      + '<div class="due-main"><div class="due-label">' + esc(it.label) + '</div>'
+      + '<div class="due-detail">' + esc(it.detail) + '</div></div>'
+      + '<div class="due-time">' + esc(fmtDue(it.dueAt, now)) + '</div>'
+      + '<div class="due-actions">';
+    if (it.kind === 'rec') {
+      html += '<button type="button" class="btn-ghost" data-rec-goto="' + esc(it.recId) + '">View rec</button>';
+    } else {
+      html += '<button type="button" class="btn-secondary" data-due-done="' + esc(it.kind) + '" data-due-key="' + esc(it.key) + '">Done</button>';
+      if (it.timer) html += '<button type="button" class="btn-ghost" data-due-dc="' + esc(it.kind) + '" data-due-key="' + esc(it.key) + '">D/C</button>';
+    }
+    html += '</div></div>';
+  });
+  status.forEach(function(it) {
+    html += '<div class="due-row on-track"><div class="due-main"><div class="due-label">' + esc(it.label) + '</div><div class="due-detail">' + esc(it.detail) + '</div></div></div>';
+  });
+  if (missing.length) {
+    html += '<p class="muted" style="margin:14px 0 0">Missing values (not urgent — enter when you can):</p>';
+    missing.forEach(function(it) {
+      html += '<div class="due-row missing"><div class="due-main"><div class="due-label">' + esc(it.label) + '</div><div class="due-detail">' + esc(it.detail) + '</div></div><div class="due-actions"><button type="button" class="btn-secondary" data-due-done="' + esc(it.kind) + '" data-due-key="' + esc(it.key) + '">Done</button></div></div>';
+    });
+  }
+  el.innerHTML = html;
+}
+function triageStatus(d, now) {
+  if (d.closed) return {word:'Closed', cls:'closed', items:[], urgent:0, soon:0};
+  const items = computeDueItems(d, d === activeDonor() ? lastEval : null, now);
+  const urgent = items.filter(function(i) { return i.sev === 'urgent'; });
+  const soon = items.filter(function(i) { return i.sev === 'due-soon'; });
+  /* "Has data" means clinical values, readings, or interventions — an
+     OPTN ID or profile facts alone do not make a donor "on track". */
+  const CLINICAL = ['d-art-sbp','d-art-dbp','d-cuff-sbp','d-cuff-dbp','d-map','d-cvp','d-svv','d-hr','d-spo2','d-uo','d-temp','d-lvef','d-sf','d-pao2','d-fio2','d-peep','d-tv','d-ph','d-paco2','d-na','d-k','d-lactate','d-glucose','d-rx'];
+  let hasData = false;
+  CLINICAL.forEach(function(k) { const vv = (d.fields || {})[k]; if (vv !== '' && vv !== null && vv !== undefined) hasData = true; });
+  if (!hasData && ((d.readings || []).length > 0 || (d.interventions || []).length > 0)) hasData = true;
+  if (urgent.length) return {word:'Urgent', cls:'urgent', items:items, urgent:urgent.length, soon:soon.length};
+  if (soon.length) return {word:'Due soon', cls:'duesoon', items:items, urgent:0, soon:soon.length};
+  return {word: hasData ? 'On track' : 'No data', cls: hasData ? 'ontrack' : 'nodata', items:items, urgent:0, soon:0};
+}
+function renderTriage() {
+  const el = $('d-triage-body');
+  if (!el) return;
+  const now = Date.now();
+  const act = activeDonor();
+  if (!donors.length) { el.innerHTML = '<p class="muted">No donors yet — add one by OPTN ID above.</p>'; return; }
+  let html = '';
+  donors.forEach(function(d) {
+    const t = triageStatus(d, now);
+    const act2 = t.items.filter(function(i) { return i.sev === 'urgent' || i.sev === 'due-soon'; });
+    const top = act2[0];
+    const next = act2[1];
+    const c = DONOR_COLORS[d.colorIdx] || DONOR_COLORS[0];
+    const label = d.optnId ? 'OPTN ' + d.optnId : 'No OPTN ID';
+    html += '<div class="triage-row' + (act && act.id === d.id ? ' active' : '') + '" data-triage-donor="' + d.id + '">'
+      + '<span class="triage-dot" style="background:' + esc(c.hex) + '"></span>'
+      + '<div class="triage-main"><div><b>' + esc(label) + '</b> '
+      + '<span class="triage-status ' + t.cls + '">' + t.word + '</span>'
+      + ((t.urgent || t.soon) ? ' · ' + t.urgent + ' urgent · ' + t.soon + ' due soon' : '')
+      + '</div>'
+      + (top ? '<div class="triage-sub">' + esc(top.label) + (top.dueAt ? ' — ' + esc(fmtDue(top.dueAt, now)) : '') + '</div>' : '')
+      + (next ? '<div class="triage-sub">Next: ' + esc(next.label) + (next.dueAt ? ' — ' + esc(fmtDue(next.dueAt, now)) : '') + '</div>' : '')
+      + '</div></div>';
+  });
+  el.innerHTML = html;
+}
+/* --- Chart note: 11 fixed sections, summary only. Only values actually
+   entered or photo-read; missing shows "not entered", never invented.
+   No recommendation language in the body. Generated on demand, local
+   only — never uploaded or shared. --- */
+function stripCiteHtml(html) {
+  return String(html || '').replace(/<span class="cite">.*?<\/span>/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+}
+function noteVal(v, unit) {
+  if (v === null || v === undefined || v === '') return 'not entered';
+  if (!unit) return String(v);
+  return String(v) + ((unit === '%' || unit.charAt(0) === '/') ? unit : ' ' + unit);
+}
+function plainCell(label, unit, value) {
+  const u = String(unit || '').replace(/₂/g, '2');
+  const l = String(label || '').replace(/₂/g, '2');
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  return l + ' ' + value + (u ? ((u === '%' || u.charAt(0) === '/') ? u : ' ' + u) : '');
+}
+function buildChartNote(d, ev) {
+  const e = ensureEcho(d) || {solumedrol:false, t4:false, time:false, alerted:false, done:false, reechoDue:null};
+  const v = vitalsFromFields(d.fields || {});
+  const p = profileFromFields(d.fields || {});
+  const f = d.fields || {};
+  const c = DONOR_COLORS[d.colorIdx] || DONOR_COLORS[0];
+  const colorName = c.name.charAt(0).toUpperCase() + c.name.slice(1);
+  const now = new Date();
+  const lines = [];
+  lines.push('DONOR MANAGEMENT NOTE — Donor Management Assistant (Novem Vitae)');
+  lines.push('Donor OPTN ID: ' + (d.optnId || 'not entered'));
+  lines.push('Donor colour: ' + colorName);
+  lines.push('Generated: ' + now.toLocaleDateString() + ', ' + fmtTime(now));
+  lines.push('Coordinator: ' + (d.coordinator || 'not entered'));
+  lines.push('');
+  lines.push('Donor');
+  lines.push('Age: ' + noteVal(p.age, 'years') + '   Sex: ' + noteVal(p.sex || null) + '   Weight: ' + noteVal(p.w, 'kg') + '   Height: ' + noteVal(p.h, 'cm'));
+  lines.push('Admit cause: ' + noteVal(f['d-admit'] || null) + (f['d-admit'] === 'other' && f['d-admit-other'] ? ' — ' + f['d-admit-other'] : ''));
+  if (p.ibw !== null) lines.push('IBW ' + p.ibw.toFixed(1) + ' kg (calculated). PBW ' + p.pbw.toFixed(1) + ' kg (calculated).');
+  else lines.push('IBW: not entered (needs height + sex). PBW: not entered (needs height + sex).');
+  lines.push('');
+  const lastR = (d.readings || []).length ? d.readings[d.readings.length - 1] : null;
+  lines.push('Vitals' + (lastR ? ' (latest saved reading ' + fmtTime(new Date(lastR.ts)) + ')' : ' (worksheet values — no reading saved yet)') + ':');
+  lines.push('MAP: ' + (v.map === null ? 'not entered' : Math.round(v.map) + ' mmHg (' + (v.mapUsed === 'direct' ? 'entered directly' : v.mapUsed === 'cuff' ? 'cuff' : 'art line') + ')'));
+  lines.push('Heart rate: ' + noteVal(v.hr, '/min'));
+  lines.push('SpO2: ' + noteVal(v.spo2, '%'));
+  lines.push('CVP: ' + noteVal(v.cvp, 'mmHg') + '   SVV: ' + noteVal(v.svv, '%'));
+  lines.push('Urine output: ' + (v.uo !== null ? v.uo + ' mL/h' + (v.uoKg !== null ? ' (' + v.uoKg.toFixed(1) + ' mL/kg/h, calculated)' : '') : 'not entered'));
+  lines.push('Core temp: ' + noteVal(v.temp, '°C'));
+  lines.push('');
+  lines.push('Ventilation:');
+  lines.push('FiO2: ' + noteVal(v.fio2 === null ? null : Math.round(v.fio2 * 100), '%') + '   PEEP: ' + noteVal(v.peep, 'cm H2O') + '   Tidal volume: ' + (v.tv !== null ? v.tv + ' mL' + (v.pbw !== null ? ' (' + (v.tv / v.pbw).toFixed(1) + ' mL/kg PBW, calculated)' : '') : 'not entered'));
+  lines.push('PaO2: ' + noteVal(v.pao2, 'mmHg') + '   PaCO2: ' + noteVal(v.paco2, 'mmHg') + '   pH: ' + noteVal(v.ph, ''));
+  lines.push('P:F ratio: ' + (v.pf !== null ? Math.round(v.pf) + ' (calculated)' : 'not entered'));
+  if (d.vent && d.vent.values) {
+    const readCells = VENT_CELLS.filter(function(cell) { const vv = d.vent.values[cell[0]]; return vv !== null && vv !== undefined && String(vv).trim() !== ''; });
+    if (readCells.length) {
+      lines.push('Ventilator photo (' + fmtTime(new Date(d.vent.at)) + '): ' + readCells.map(function(cell) { return plainCell(cell[1], cell[2], d.vent.values[cell[0]]); }).join(' · '));
+    }
+    const comp = ventCompliance(d.vent.values);
+    if (comp !== null) lines.push('Static compliance: ' + comp + ' mL/cm H2O (calculated)');
+  }
+  lines.push('');
+  lines.push('Drips:');
+  if ((d.pressors || []).length) {
+    d.pressors.forEach(function(pp) {
+      const canon = canonicalDripName(pp.name);
+      const ann = canon.key === 'vasopressin' ? ' (DI)' : '';
+      lines.push('- ' + pp.name + ann + ': ' + pressorDoseText(pp));
+    });
+  } else {
+    lines.push('No drips entered.');
+  }
+  lines.push('');
+  lines.push('Labs:');
+  lines.push('pH: ' + noteVal(v.ph, ''));
+  lines.push('Sodium: ' + noteVal(v.na, 'mEq/L'));
+  lines.push('Potassium: ' + noteVal(v.k, 'mEq/L'));
+  lines.push('Lactate: ' + noteVal(v.lactate, 'mmol/L'));
+  lines.push('Glucose: ' + noteVal(v.glucose, 'mg/dL'));
+  const labsIv = lastIntervention(d, 'Labs drawn');
+  lines.push('Last labs drawn: ' + (labsIv ? fmtTime(new Date(labsIv.ts)) : 'not entered'));
+  lines.push('');
+  lines.push('Interventions:');
+  if ((d.interventions || []).length) {
+    d.interventions.forEach(function(iv) {
+      let line = '- ' + fmtTime(new Date(iv.ts)) + ': ' + iv.text;
+      const rec = (d.recs || []).filter(function(r) { return r.status === 'followed' && r.matched && r.matched.text === iv.text && r.matched.ts === iv.ts; })[0];
+      if (rec) {
+        let respText = 'no numbers to judge yet';
+        if (rec.response) {
+          const rp = rec.response;
+          if (rec.type === 'vent_change') {
+            if (rp.pfBefore !== null && rp.pfAfter !== null) respText = 'P:F ' + Math.round(rp.pfBefore) + ' → ' + Math.round(rp.pfAfter) + ' · ' + (rp.responded === true ? 'worked' : rp.responded === false ? 'no clear response yet' : 'no numbers to judge yet');
+          } else {
+            if (rp.mapBefore !== null && rp.mapAfter !== null) respText = 'MAP ' + Math.round(rp.mapBefore) + ' → ' + Math.round(rp.mapAfter) + ' · ' + (rp.responded === true ? 'worked' : rp.responded === false ? 'no clear response yet' : 'no numbers to judge yet');
+          }
+        }
+        line += ' — Response: ' + respText;
+      }
+      lines.push(line);
+    });
+  } else {
+    lines.push('None entered.');
+  }
+  lines.push('');
+  lines.push('Echo:');
+  const ei = echoItems(v, e, d.pressors);
+  ei.forEach(function(it) {
+    lines.push('- ' + it.label + ': ' + (it.state === 'met' ? 'met' : it.state === 'unknown' ? 'unknown' : 'not met'));
+  });
+  lines.push('Echo done: ' + (e.done ? 'Yes' : 'No'));
+  lines.push('LVEF: ' + noteVal(v.lvef, '%') + '   Shortening fraction: ' + noteVal(v.sf, '%'));
+  if (e.alerted) lines.push('Ready for ECHO signal fired at ' + (e.alertedAt ? fmtTime(new Date(e.alertedAt)) : 'unknown time') + '.');
+  if (e.reechoDue) lines.push('Re-echo due: ' + new Date(e.reechoDue).toLocaleString());
+  lines.push('Brain-death declared: ' + (f['d-bd-declared'] ? new Date(f['d-bd-declared']).toLocaleString() : 'not entered'));
+  lines.push('');
+  lines.push('Pending / outstanding:');
+  const pend = [];
+  (d.recs || []).filter(function(r) { return r.status === 'pending'; }).forEach(function(r) {
+    pend.push('- Novi recommendation pending since ' + fmtTime(new Date(r.at)) + ': ' + r.text + (r.target ? ' (target ' + r.target + ')' : ''));
+  });
+  if (d.recheckDue && Date.now() >= d.recheckDue) pend.push('- Recheck due: recheck MAP (due ' + fmtTime(new Date(d.recheckDue)) + ')');
+  if (ev) {
+    const bad = [];
+    const organNames = {heart:'Heart', lungs:'Lungs', kidneys:'Kidneys', liver:'Liver', electrolytes:'Electrolytes'};
+    Object.keys(organNames).forEach(function(og) {
+      const o = ev[og];
+      if (o && o.cls === 'bad') {
+        const firstBad = (o.lines || []).filter(function(l) { const s = String(l); return s.indexOf('Out of range') !== -1 || s.indexOf('outside') !== -1 || s.indexOf('below') !== -1 || s.indexOf('above') !== -1; })[0];
+        bad.push(organNames[og] + ' — ' + (firstBad ? stripCiteHtml(firstBad) : o.status));
+      }
+    });
+    if (bad.length) pend.push('- Out of range: ' + bad.join('; '));
+  }
+  const missing = MISSING_PARAMS.filter(function(mp) { return !mp.test(v); });
+  if (missing.length) pend.push('- Not entered: ' + missing.map(function(mp) { return mp.label + ' (DMG #' + mp.dmg + ')'; }).join(', ') + '.');
+  if (!pend.length) pend.push('None.');
+  pend.forEach(function(l) { lines.push(l); });
+  lines.push('');
+  lines.push('Not recorded in this app:');
+  lines.push('CBC / haemoglobin, BUN / creatinine, liver function, INR, and fluids rate — these are not entered in the Donor Management Assistant.');
+  lines.push('');
+  lines.push('Summary of values entered in the Donor Management Assistant — not orders. Confirm everything with the AOC / medical director.');
+  lines.push('Generated ' + now.toLocaleDateString() + ', ' + fmtTime(now) + '.');
+  return lines.join('\n');
+}
+let lastNoteText = '';
+function openNoteModal() {
+  const d = activeDonor();
+  if (!d) return;
+  saveDash();
+  const text = buildChartNote(d, lastEval);
+  lastNoteText = text;
+  $('d-note-optn').textContent = d.optnId || '—';
+  $('d-note-when').textContent = 'Generated ' + new Date().toLocaleDateString() + ', ' + fmtTime(new Date());
+  const dot = $('d-note-dot');
+  const c = DONOR_COLORS[d.colorIdx] || DONOR_COLORS[0];
+  if (dot) dot.style.background = c.hex;
+  $('d-note-body').textContent = text;
+  $('d-note-modal').classList.remove('hidden');
+}
+function downloadNote() {
+  const d = activeDonor();
+  if (!d || !lastNoteText) return;
+  const date = new Date().toISOString().slice(0, 10);
+  const blob = new Blob([lastNoteText], {type: 'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'chart-note-OPTN-' + (d.optnId || 'unknown') + '-' + date + '.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+}
+function emailNote() {
+  const d = activeDonor();
+  if (!d || !lastNoteText) return;
+  const subject = 'Donor management note — OPTN ' + (d.optnId || 'unknown');
+  location.href = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lastNoteText);
+}
+/* --- Brain-death declaration review tab (Section 3 of the spec) ---
+   Review-only in v1: no due-list items come from this tab. The BD note
+   itself lives in iTransplant; this is a checklist against it.
+   Assumptions (spec §3.4, most conservative reading):
+   - Paralytic window: 4 hours before declaration (or now) flags.
+   - Temperature source: the core-temp field + temp log in this app.
+   - "Absent" = tested and absent (good); "Not recorded" = not tested
+     or not written down (incomplete); "Present" = inconsistent with
+     brain death (bad).
+   - The 30h vs 48h tension is surfaced as a note, not a rule — the
+     guide's §8 position is not stated precisely enough to enforce. */
+const BD_NEURO = [
+  {key:'pupils', label:'Pupils', hint:'Fixed, no light response'},
+  {key:'cough', label:'Cough reflex', hint:'Tracheal suctioning — no cough'},
+  {key:'gag', label:'Gag reflex', hint:'Posterior pharynx — no gag'},
+  {key:'apnea', label:'Apnea test', hint:'No ventilator triggering (overbreathing) during apnea test'},
+  {key:'pain', label:'Motor response to pain', hint:'No withdrawal to pain'},
+  {key:'calorics', label:'Cold calorics', hint:'Oculovestibular reflex — no eye movement'}
+];
+function bdFlags(d, now) {
+  now = now || Date.now();
+  const b = ensureBd(d) || {tempLog:[], paralytics:[], neuro:{}};
+  const flags = [];
+  const recentTemps = (b.tempLog || []).filter(function(t) { return tsMs(t.ts) !== null && now - tsMs(t.ts) <= 24 * 3600 * 1000; });
+  const lowTemps = recentTemps.filter(function(t) { return t.temp !== null && t.temp < 36; });
+  if (lowTemps.length) flags.push({sev:'bad', text:'Temperature below 36°C in the last 24 hours (' + lowTemps.map(function(t) { return t.temp + ' °C at ' + fmtTime(new Date(t.ts)); }).join(', ') + ') — a confounder for the brain-death exam.'});
+  else if (!recentTemps.length) flags.push({sev:'warn', text:'No temperature recorded in the last 24 hours — normothermia cannot be confirmed.'});
+  const declared = d.fields && d.fields['d-bd-declared'] ? Date.parse(d.fields['d-bd-declared']) : null;
+  const ref = declared || now;
+  (b.paralytics || []).forEach(function(pl) {
+    const at = Date.parse(pl.at);
+    if (Number.isFinite(at) && at <= ref && ref - at < 4 * 3600 * 1000) {
+      flags.push({sev:'bad', text:pl.drug + ' given ' + fmtTime(new Date(at)) + ' — within 4 hours of ' + (declared ? 'declaration' : 'now') + '. Confirm clearance (train-of-four) before relying on the exam.'});
+    }
+  });
+  BD_NEURO.forEach(function(c) {
+    const st = (b.neuro || {})[c.key] || {};
+    if (st.status === 'present') flags.push({sev:'bad', text:c.label + ': response PRESENT — inconsistent with brain death. Re-check before relying on the exam.'});
+    else if (!st.status || st.status === 'not recorded') flags.push({sev:'warn', text:c.label + ': not recorded — the exam is incomplete.'});
+  });
+  if (declared) {
+    flags.push({sev:'ok', text:'Declared ' + new Date(declared).toLocaleString() + ' (' + Math.round((now - declared) / 3600000) + ' h ago). The guide (§8) notes a 30-hour vs 48-hour timing tension — confirm the interval with the AOC.'});
+  } else {
+    flags.push({sev:'warn', text:'Declaration time not entered — the 30-hour vs 48-hour timing cannot be checked.'});
+  }
+  return flags;
+}
+function renderBdTab() {
+  const tab = $('bd-tab');
+  if (!tab) return;
+  const d = activeDonor();
+  if (!d) return;
+  const b = ensureBd(d) || {tempLog:[], paralytics:[], neuro:{}};
+  const declTab = $('d-bd-declared-tab');
+  if (declTab && document.activeElement !== declTab) declTab.value = (d.fields && d.fields['d-bd-declared']) || '';
+  const declNote = $('d-bd-declared-note');
+  if (declNote) {
+    const declared = d.fields && d.fields['d-bd-declared'] ? Date.parse(d.fields['d-bd-declared']) : null;
+    declNote.textContent = declared ? 'Declared ' + new Date(declared).toLocaleString() + ' — ' + Math.round((Date.now() - declared) / 3600000) + ' h ago. The guide (§8) notes a 30-hour vs 48-hour timing tension; confirm the interval with the AOC.' : 'Not entered yet — enter the declaration time from the iTransplant note.';
+  }
+  const flagsEl = $('d-bd-flags');
+  if (flagsEl) {
+    const flags = bdFlags(d, Date.now());
+    const bad = flags.filter(function(f) { return f.sev === 'bad'; }).length;
+    const warn = flags.filter(function(f) { return f.sev === 'warn'; }).length;
+    let html = '<div class="bd-flag ' + (bad ? 'bad' : warn ? 'warn' : 'ok') + '"><b>' + (bad ? bad + ' concern' + (bad > 1 ? 's' : '') + ' flagged' : warn ? warn + ' item' + (warn > 1 ? 's' : '') + ' to check' : 'No concerns flagged') + '</b></div>';
+    flags.forEach(function(f) { html += '<div class="bd-flag ' + f.sev + '">' + esc(f.text) + '</div>'; });
+    flagsEl.innerHTML = html;
+  }
+  const tempList = $('d-bd-temp-list');
+  if (tempList) {
+    const recent = (b.tempLog || []).slice(-8).reverse();
+    tempList.innerHTML = recent.length ? recent.map(function(t) { return '<div>' + esc(String(t.temp)) + ' °C — ' + fmtTime(new Date(t.ts)) + '</div>'; }).join('') : '<p class="muted">No temperatures logged yet.</p>';
+  }
+  const pList = $('d-bd-paralytic-list');
+  if (pList) {
+    pList.innerHTML = (b.paralytics || []).length
+      ? b.paralytics.map(function(pl, i) { return '<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><span>' + esc(pl.drug) + ' — ' + fmtTime(new Date(pl.at)) + '</span><button type="button" class="btn-ghost" data-bd-paralytic-remove="' + i + '">Remove</button></div>'; }).join('')
+      : '<p class="muted">No paralytics logged.</p>';
+  }
+  const neuroEl = $('d-bd-neuro');
+  if (neuroEl) {
+    if (!neuroEl.dataset.built) {
+      neuroEl.innerHTML = BD_NEURO.map(function(c) {
+        return '<div class="bd-exam-row"><label>' + c.label + ' <span class="hint">' + c.hint + '</span></label>'
+          + '<select data-bd-neuro="' + c.key + '"><option value="not recorded">Not recorded</option><option value="absent">Absent</option><option value="present">Present</option></select>'
+          + '<input type="datetime-local" data-bd-neuro-at="' + c.key + '"></div>';
+      }).join('');
+      neuroEl.dataset.built = '1';
+    }
+    BD_NEURO.forEach(function(c) {
+      const sel = neuroEl.querySelector('select[data-bd-neuro="' + c.key + '"]');
+      const at = neuroEl.querySelector('input[data-bd-neuro-at="' + c.key + '"]');
+      const st = (b.neuro || {})[c.key] || {};
+      if (sel && document.activeElement !== sel) sel.value = st.status || 'not recorded';
+      if (at && document.activeElement !== at) at.value = st.at || '';
+    });
+  }
+}
+function switchTab(which) {
+  const dash = $('dashboard'), bd = $('bd-tab');
+  const td = $('d-tab-dashboard'), tb = $('d-tab-bd');
+  if (which === 'bd') {
+    dash.classList.add('hidden'); bd.classList.remove('hidden');
+    td.classList.remove('on'); tb.classList.add('on');
+    renderBdTab();
+  } else {
+    bd.classList.add('hidden'); dash.classList.remove('hidden');
+    tb.classList.remove('on'); td.classList.add('on');
+    updateDashboard();
+  }
+}
+function bdSummaryText(d) {
+  const b = ensureBd(d) || {tempLog:[], paralytics:[], neuro:{}};
+  const flags = bdFlags(d, Date.now());
+  const parts = ['Brain-death declaration review for donor OPTN ' + (d.optnId || 'not entered') + ':'];
+  const declared = d.fields && d.fields['d-bd-declared'];
+  parts.push('Declared: ' + (declared ? new Date(declared).toLocaleString() : 'not entered'));
+  const recentTemps = (b.tempLog || []).filter(function(t) { return tsMs(t.ts) !== null && Date.now() - tsMs(t.ts) <= 24 * 3600 * 1000; });
+  parts.push('Temperatures in the last 24 h: ' + (recentTemps.length ? recentTemps.map(function(t) { return t.temp + ' °C at ' + fmtTime(new Date(t.ts)); }).join(', ') : 'none recorded'));
+  parts.push('Paralytics logged: ' + ((b.paralytics || []).length ? b.paralytics.map(function(pl) { return pl.drug + ' at ' + fmtTime(new Date(pl.at)); }).join(', ') : 'none'));
+  BD_NEURO.forEach(function(c) {
+    const st = (b.neuro || {})[c.key] || {};
+    parts.push(c.label + ': ' + (st.status || 'not recorded') + (st.at ? ' at ' + fmtTime(new Date(st.at)) : ''));
+  });
+  parts.push('Flags: ' + (flags.length ? flags.map(function(f) { return f.text; }).join(' | ') : 'none'));
+  parts.push('Please review: is there anything here that would stop the declaration from standing, and what should I check next?');
+  return parts.join('\n');
+}
 function updateDashboard() {
   const p = profile(), v = readVitals();
   const isPeds = p.age !== null && p.age < 18;
@@ -1672,6 +2509,8 @@ function updateDashboard() {
   renderFlotrac();
   renderVent();
   renderLabsSummary(v);
+  renderDueList();
+  renderTriage();
   $('d-framework').innerHTML = frameworkRead(v, p);
   updateGuideSteps();
   updateStatusStrip();
@@ -1692,7 +2531,26 @@ function updateDashboard() {
 function ensureEcho(d) {
   if (!d || typeof d !== 'object') return null;
   if (!d.echo || typeof d.echo !== 'object') d.echo = {solumedrol:false, t4:false, time:false, alerted:false, done:false, reechoDue:null};
+  if (d.echo.alertedAt === undefined) d.echo.alertedAt = null;
+  if (d.echo.solumedrolAt === undefined) d.echo.solumedrolAt = null;
   return d.echo;
+}
+/* Due-list state: only dismissals and discontinued timers are stored;
+   every due item is derived fresh by computeDueItems. */
+function ensureDue(d) {
+  if (!d || typeof d !== 'object') return null;
+  if (!d.due || typeof d.due !== 'object') d.due = {dismissed:[], dc:[]};
+  if (!Array.isArray(d.due.dismissed)) d.due.dismissed = [];
+  if (!Array.isArray(d.due.dc)) d.due.dc = [];
+  return d.due;
+}
+function ensureBd(d) {
+  if (!d || typeof d !== 'object') return null;
+  if (!d.bd || typeof d.bd !== 'object') d.bd = {tempLog:[], paralytics:[], neuro:{}};
+  if (!Array.isArray(d.bd.tempLog)) d.bd.tempLog = [];
+  if (!Array.isArray(d.bd.paralytics)) d.bd.paralytics = [];
+  if (!d.bd.neuro || typeof d.bd.neuro !== 'object') d.bd.neuro = {};
+  return d.bd;
 }
 function echoOffPressors() {
   // Read the live drips list, not the saved record — updateDashboard renders
@@ -1720,10 +2578,16 @@ function renderEchoCard(v) {
     return '<li><span class="echo-mark ' + it.state + '">' + mark + '</span>' + inner + '<span class="echo-state ' + it.state + '">' + stateWord + '</span></li>';
   }).join('');
   list.querySelectorAll('[data-echo-check]').forEach(cb => cb.addEventListener('change', () => {
-    e[cb.getAttribute('data-echo-check')] = cb.checked; persistDonors(); renderEchoCard(readVitals());
+    const key = cb.getAttribute('data-echo-check');
+    e[key] = cb.checked;
+    if (key === 'solumedrol') {
+      e.solumedrolAt = cb.checked ? Date.now() : null;
+      if (!cb.checked) ensureDue(d).dc = ensureDue(d).dc.filter(x => x.kind !== 'solumedrol');
+    }
+    persistDonors(); renderEchoCard(readVitals()); renderDueList(); renderTriage();
   }));
   const allMet = items.every(it => it.state === 'met');
-  if (allMet && !e.alerted && !e.done) { e.alerted = true; persistDonors(); }
+  if (allMet && !e.alerted && !e.done) { e.alerted = true; e.alertedAt = Date.now(); persistDonors(); }
   const sig = $('d-echo-signal');
   if (e.done) { sig.classList.add('hidden'); }
   else if (e.alerted) {
@@ -1935,6 +2799,8 @@ function newDonorRecord() {
     fields: {}, checks: {}, pressors: [], pmh: [],
     readings: [], interventions: [], recs: [], recheckDue: null, recheckMins: 30,
     echo: {solumedrol:false, t4:false, time:false, alerted:false, done:false, reechoDue:null},
+    due: {dismissed:[], dc:[]}, /* due-list state only: dismissals + discontinued timers; items are derived */
+    bd: {tempLog:[], paralytics:[], neuro:{}}, /* brain-death review: temp log, paralytic log, neuro exam */
     flotrac: null, /* last applied FloTrac photo read: {values:{svv,map,hr,co,ci,sv,svi,svr}, lessCertain:[keys], at:ms} */
     vent: null, /* last applied ventilator photo read: {values:{...}, lessCertain:[keys], at:ms} */
     closed: null, sharedCaseId: null, lastClose: null
@@ -2078,6 +2944,7 @@ function resetDash() {
   if (!d) return;
   d.fields = {}; d.checks = {}; d.pressors = []; d.pmh = [];
   d.readings = []; d.interventions = []; d.recs = []; d.recheckDue = null; d.optnId = ''; d.coordinator = '';
+  d.due = {dismissed:[], dc:[]}; d.bd = {tempLog:[], paralytics:[], neuro:{}};
   d.closed = null; d.sharedCaseId = null; d.lastClose = null;
   persistDonors();
   loadFormFrom(d);
@@ -2442,16 +3309,25 @@ function saveReading() {
   const snap = {
     ts: new Date().toISOString(),
     map: v.map, cvp: v.cvp, hr: v.hr, spo2: v.spo2, uo: v.uo, pf,
-    na: v.na, k: v.k, lactate: v.lactate,
+    na: v.na, k: v.k, lactate: v.lactate, ph: v.ph, paco2: v.paco2, temp: v.temp,
     drips: pressors.map(pp => { const dd = pressorDoseText(pp); return pp.name + (dd ? ' ' + dd : ''); }).join('; ')
   };
   d.readings.push(snap);
   if (d.readings.length > 20) d.readings = d.readings.slice(-20);
+  /* A temperature on the reading is also logged for the brain-death
+     review (core temp q4h cadence + the <36°C check). */
+  if (v.temp !== null) {
+    const b = ensureBd(d);
+    b.tempLog.push({ts: snap.ts, temp: v.temp});
+    b.tempLog = b.tempLog.filter(t => Date.now() - Date.parse(t.ts) < 48 * 3600 * 1000);
+  }
   d.recheckDue = Date.now() + (d.recheckMins || 30) * 60000;
   persistDonors();
   renderReadings();
   updateRecResponses(snap);
   updateRecheckChip();
+  renderDueList();
+  renderTriage();
   $('d-save-reading-msg').textContent = 'Saved ' + fmtTime(new Date()) + ' — recheck in ' + (d.recheckMins || 30) + ' min.';
 }
 function renderReadings() {
@@ -2506,6 +3382,8 @@ function addIntervention(text) {
   persistDonors();
   renderInterventions();
   matchRecsOnIntervention(iv);
+  renderDueList();
+  renderTriage();
 }
 function renderInterventions() {
   const d = activeDonor();
@@ -3023,6 +3901,7 @@ function donorRecordForHandoff(d) {
     pressors: d.pressors, pmh: d.pmh, readings: d.readings,
     interventions: d.interventions, recheckDue: d.recheckDue,
     recheckMins: d.recheckMins,
+    recs: d.recs, echo: d.echo, due: d.due, flotrac: d.flotrac, vent: d.vent, bd: d.bd,
     closed: d.closed || null, sharedCaseId: d.sharedCaseId || null,
     lastClose: d.lastClose || null
   };
@@ -3063,6 +3942,12 @@ async function receiveHandover() {
     nd.interventions = Array.isArray(rec.interventions) ? rec.interventions : [];
     nd.recheckDue = rec.recheckDue || null;
     nd.recheckMins = rec.recheckMins || 30;
+    nd.recs = Array.isArray(rec.recs) ? rec.recs : [];
+    nd.echo = (rec.echo && typeof rec.echo === 'object') ? rec.echo : nd.echo;
+    nd.due = (rec.due && typeof rec.due === 'object') ? rec.due : nd.due;
+    nd.flotrac = (rec.flotrac && typeof rec.flotrac === 'object') ? rec.flotrac : nd.flotrac;
+    nd.vent = (rec.vent && typeof rec.vent === 'object') ? rec.vent : nd.vent;
+    nd.bd = (rec.bd && typeof rec.bd === 'object') ? rec.bd : nd.bd;
     nd.closed = (rec.closed && typeof rec.closed === 'object') ? rec.closed : null;
     nd.sharedCaseId = typeof rec.sharedCaseId === 'string' ? rec.sharedCaseId : null;
     nd.lastClose = (rec.lastClose && typeof rec.lastClose === 'object') ? rec.lastClose : null;
@@ -3182,6 +4067,102 @@ $('d-handoff-download').addEventListener('click', downloadHandoff);
 $('d-handoff-copy').addEventListener('click', copyHandoff);
 $('d-handoff-share').addEventListener('click', shareHandoff);
 
+/* Due list / triage / chart note / brain-death review wiring (Dec 2, 2026) */
+$('d-due-list').addEventListener('click', (e) => {
+  const doneBtn = e.target.closest('[data-due-done]');
+  const dcBtn = e.target.closest('[data-due-dc]');
+  const gotoBtn = e.target.closest('[data-rec-goto]');
+  const d = activeDonor();
+  if (!d) return;
+  if (doneBtn) {
+    const due = ensureDue(d);
+    due.dismissed.push({kind: doneBtn.getAttribute('data-due-done'), key: doneBtn.getAttribute('data-due-key'), at: Date.now(), lastReadingTs: lastReadingTs(d)});
+    persistDonors(); renderDueList(); renderTriage();
+  } else if (dcBtn) {
+    const due = ensureDue(d);
+    due.dc.push({kind: dcBtn.getAttribute('data-due-dc'), key: dcBtn.getAttribute('data-due-key'), at: Date.now()});
+    persistDonors(); renderDueList(); renderTriage();
+  } else if (gotoBtn) {
+    const card = $('d-rec-card');
+    if (card) { try { card.scrollIntoView({behavior: 'smooth', block: 'start'}); } catch (err) {} }
+  }
+});
+$('d-triage-body').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-triage-donor]');
+  if (row) switchDonor(row.getAttribute('data-triage-donor'));
+});
+$('d-note-btn').addEventListener('click', openNoteModal);
+$('d-note-close').addEventListener('click', () => $('d-note-modal').classList.add('hidden'));
+$('d-note-modal').addEventListener('click', (e) => { if (e.target === $('d-note-modal')) $('d-note-modal').classList.add('hidden'); });
+$('d-note-copy').addEventListener('click', () => { if (lastNoteText) copyTextFallback(lastNoteText); });
+$('d-note-email').addEventListener('click', emailNote);
+$('d-note-download').addEventListener('click', downloadNote);
+$('d-tab-dashboard').addEventListener('click', () => switchTab('dashboard'));
+$('d-tab-bd').addEventListener('click', () => switchTab('bd'));
+$('d-bd-declared-tab').addEventListener('change', () => {
+  const d = activeDonor();
+  if (!d) return;
+  if (!d.fields) d.fields = {};
+  d.fields['d-bd-declared'] = $('d-bd-declared-tab').value;
+  $('d-bd-declared').value = $('d-bd-declared-tab').value;
+  persistDonors(); renderBdTab();
+});
+$('d-bd-temp-log').addEventListener('click', () => {
+  const d = activeDonor();
+  if (!d) return;
+  const raw = ($('d-bd-temp').value || $('d-temp').value || '').trim();
+  const t = parseFloat(raw);
+  if (!Number.isFinite(t)) return;
+  const b = ensureBd(d);
+  b.tempLog.push({ts: new Date().toISOString(), temp: t});
+  $('d-temp').value = String(t);
+  $('d-bd-temp').value = '';
+  persistDonors(); renderBdTab(); updateDashboard();
+});
+$('d-bd-paralytic-log').addEventListener('click', () => {
+  const d = activeDonor();
+  if (!d) return;
+  const at = $('d-bd-paralytic-time').value;
+  if (!at) return;
+  const b = ensureBd(d);
+  b.paralytics.push({drug: $('d-bd-paralytic-drug').value, at: at});
+  $('d-bd-paralytic-time').value = '';
+  persistDonors(); renderBdTab();
+});
+$('d-bd-paralytic-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-bd-paralytic-remove]');
+  if (!b) return;
+  const d = activeDonor();
+  if (!d) return;
+  const bd = ensureBd(d);
+  bd.paralytics.splice(parseInt(b.getAttribute('data-bd-paralytic-remove'), 10), 1);
+  persistDonors(); renderBdTab();
+});
+$('d-bd-neuro').addEventListener('change', (e) => {
+  const d = activeDonor();
+  if (!d) return;
+  const sel = e.target.closest('select[data-bd-neuro]');
+  const at = e.target.closest('input[data-bd-neuro-at]');
+  const b = ensureBd(d);
+  if (sel) {
+    const key = sel.getAttribute('data-bd-neuro');
+    if (!b.neuro[key]) b.neuro[key] = {};
+    b.neuro[key].status = sel.value;
+  } else if (at) {
+    const key = at.getAttribute('data-bd-neuro-at');
+    if (!b.neuro[key]) b.neuro[key] = {};
+    b.neuro[key].at = at.value;
+  }
+  persistDonors(); renderBdTab();
+});
+$('d-bd-send-novi').addEventListener('click', () => {
+  const d = activeDonor();
+  if (!d) return;
+  $('chat-input').value = bdSummaryText(d);
+  try { $('chat-input').scrollIntoView({behavior: 'smooth', block: 'center'}); } catch (err) {}
+  sendChat();
+});
+
 /* Dim bedside mode for night shifts — persisted per device. */
 const BEDSIDE_KEY = 'dm_bedside_v1';
 function applyBedside(on) {
@@ -3193,6 +4174,8 @@ function applyBedside(on) {
 $('bedside-btn').addEventListener('click', () => applyBedside(!document.body.classList.contains('bedside')));
 try { applyBedside(localStorage.getItem(BEDSIDE_KEY) === '1'); } catch (e) {}
 setInterval(updateRecheckChip, 30000);
+/* Due list + triage refresh on the clock (the two cards only). */
+setInterval(() => { renderDueList(); renderTriage(); }, 60000);
 
 /* ---- restore session ---- */
 (async () => {

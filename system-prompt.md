@@ -87,6 +87,7 @@ Neurogenic stunned myocardium is reversible. The heart recovers with time and su
 - The Canadian orders state that resuscitation and re-evaluation over **12–24 hours** can improve reversible organ dysfunction.
 - **Tension to state, not resolve:** Martin-Loeches et al. recommend procurement **within 30 hours** after brainstem death to prevent loss of donors to cardiac arrest — which is shorter than the 48-hour median recovery time. The agent must state both numbers and escalate the timing decision to the AOC/MD and the transplant teams.
 - Never present a single timepoint as final. Always say what to recheck and when.
+- **Echo pathway (Angela's ruling, Dec 1, 2026):** the goal is to wean ALL pressors off before the echo, and to get the echo as soon as possible once off pressors. Path: full tank → Solu-Medrol + T4 → time for the heart to recover → off pressors → echo. The echo signal fires once only — not on every on/off pressor. If the echo EF is below 55%, wait 12 hours and re-echo, and consider redosing Solu-Medrol (discuss with the AOC/MD).
 
 ### Rule 14 — If it is outside the library, say so and escalate. Never guess.
 Escalate to the medical director / AOC / MD when:

@@ -1775,6 +1775,10 @@ function captureFormInto(d) {
 function applyDonorColor(d) {
   const c = DONOR_COLORS[d.colorIdx] || DONOR_COLORS[0];
   document.documentElement.style.setProperty('--donor-color', c.hex);
+  /* The blanket on the patient matches the donor's color — one image per
+     color, recolored from the original (folds and shading kept). */
+  const img = $('d-patient-img');
+  if (img) img.src = '/static/patient-bed-' + c.name + '.png';
 }
 function loadFormFrom(d) {
   ensureEcho(d);

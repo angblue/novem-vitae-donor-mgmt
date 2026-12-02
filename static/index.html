@@ -166,14 +166,11 @@
   .photo-modal{position:fixed;inset:0;background:rgba(16,29,46,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
   .photo-modal .photo-card{background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px}
   .photo-modal h3{margin-top:0}
-  .photo-row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer}
+  .photo-row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
   .photo-row input[type=text]{flex:1;min-width:0;background:#dcebf7;border:1px solid #a9c6e4;color:var(--navy);border-radius:8px;padding:8px 10px;font-size:16px}
-  .photo-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--navy);flex:0 0 auto}
-  .photo-row.confirmed{border-color:var(--navy)}
-  .photo-row.confirmed.less-certain{border-color:var(--navy)}
-  .photo-row.confirmed input[type=text]{background:var(--navy);color:#fff;border-color:var(--navy)}
-  .photo-row.unmapped{cursor:default;background:#f4f6f7}
+  .photo-row.unmapped{background:#f4f6f7}
   .photo-row.less-certain{border-color:#e8cfae;background:#fdf6ee}
+  .btn-primary:disabled{opacity:.5;cursor:default}
   .photo-tag{font-size:12px;font-weight:700;color:#8a6d1b;white-space:nowrap}
   /* ---- Slice 2: multi-donor, colors, trends, bedside ---- */
   .donor-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0}
@@ -298,7 +295,6 @@
   body.bedside .handoff-footer a{color:#9db8cc}
   body.bedside .photo-row{background:#0d1520;border-color:#2c3d52}
   body.bedside .photo-row input[type=text]{background:#1d3a4f;border-color:#3a5a78;color:#d7e5ef}
-  body.bedside .photo-row.confirmed input[type=text]{background:var(--steely);border-color:var(--steely);color:#fff}
   body.bedside .photo-row.unmapped{background:#141f2c}
   .interv-list{list-style:none;margin:10px 0 0;padding:0}
   .interv-list li{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:6px;font-size:14px}
@@ -307,11 +303,20 @@
   .rec-list li{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:6px;font-size:14px}
   .rec-list li b{color:var(--navy)}
   .rec-badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px}
-  .rec-badge.pending{background:#fef3c7;color:#92400e}
+  .rec-badge.pending{background:#C65A2E;color:#fff;font-size:13px;padding:3px 10px}
   .rec-badge.followed{background:#dcfce7;color:#166534}
   .rec-badge.changed{background:#ffedd5;color:#9a3412}
   .rec-badge.not_followed{background:#e5e7eb;color:#374151}
-  .rec-actions button{background:none;border:none;color:var(--steely);font-size:12px;cursor:pointer;text-decoration:underline;padding:0;margin-right:10px}
+  .rec-actions button{background:#fff;border:1px solid var(--steely);border-radius:999px;color:var(--navy);font-size:13px;font-weight:600;cursor:pointer;padding:4px 12px;margin-right:8px}
+  .rec-card{border:2px solid var(--navy);padding:0;overflow:hidden}
+  .rec-card .rec-head{background:var(--navy);color:#fff;padding:12px 18px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .rec-card .rec-head h3{color:#fff;margin:0;font-size:17px}
+  .rec-count{background:#C65A2E;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+  .rec-card .rec-body{padding:14px 18px 18px}
+  .rec-list li .rec-text{font-size:15px;font-weight:600;color:var(--navy)}
+  body.bedside .rec-card{border-color:#8fa9c2}
+  body.bedside .rec-list li .rec-text{color:#fff}
+  body.bedside .rec-actions button{background:#16222f;border-color:#8fa9c2;color:#d7e5ef}
   .handoff-modal{position:fixed;inset:0;background:rgba(16,29,46,.6);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
   .handoff-card{background:var(--mist);border-radius:14px;max-width:640px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(16,29,46,.35)}
   .handoff-header{background:var(--navy);color:#fff;padding:18px 20px 16px}
@@ -767,10 +772,12 @@
         <ul class="interv-list" id="d-interv-list"></ul>
       </div>
 
-      <div class="card">
-        <h3>Recommendations — did we follow Novi?</h3>
+      <div class="card rec-card" id="d-rec-card">
+        <div class="rec-head"><h3>Recommendations — did we follow Novi?</h3><span class="rec-count" id="d-rec-count" style="display:none"></span></div>
+        <div class="rec-body">
         <p class="muted">Every time Novi recommends fluids, a pressor, or a vent change, it lands here. The app marks it Followed when the matching action is logged, and shows what the numbers did after. Nothing here is shared.</p>
         <ul class="rec-list" id="d-rec-list"></ul>
+        </div>
       </div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0">
@@ -793,7 +800,7 @@
         <div class="photo-card">
           <h3>Take a photo</h3>
           <div id="d-photo-step1">
-            <p class="dash-note">Snap the bedside monitor or the drip labels. The photo is sent to Novi to read — nothing is filled in until you check each number.</p>
+            <p class="dash-note">Snap the bedside monitor or the drip labels. The photo is sent to Novi to read — nothing fills in until you check the numbers and tap Confirm all.</p>
             <img id="d-photo-preview" class="hidden" alt="Photo preview" style="width:100%;height:auto;border-radius:8px;margin:8px 0">
             <div style="display:flex;gap:10px;flex-wrap:wrap">
               <button type="button" class="btn-primary" id="d-photo-pick">Take or choose a photo</button>
@@ -805,10 +812,10 @@
             <p class="dash-note" id="d-photo-status">Sending the photo to Novi.</p>
           </div>
           <div id="d-photo-step3" class="hidden">
-            <p><b>Check each number before it fills in.</b> Light blue is Novi's read — tap a row to confirm it and it turns navy. Only navy (confirmed) fields will be used. You can fix a value first, then tap to confirm it.</p>
+            <p><b>Check the numbers, then tap Confirm all.</b> Fix any value that's wrong first — what you see is what fills in. "Less certain" means Novi wasn't sure, so give those an extra look.</p>
             <div id="d-photo-results"></div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-              <button type="button" class="btn-primary" id="d-photo-apply">Confirm fields</button>
+              <button type="button" class="btn-primary" id="d-photo-apply">Confirm all</button>
               <button type="button" class="btn-ghost" id="d-photo-close">Close</button>
             </div>
           </div>
@@ -2122,14 +2129,15 @@ function photoShow(step) {
 }
 function photoHide() { $('d-photo-modal').classList.add('hidden'); }
 const PHOTO_COPY = {
-  auto: {title: 'Take a photo', step1: 'Snap the monitor, ventilator, or FloTrac screen. The photo is sent to Novi to read — Novi figures out which screen it is. Nothing is filled in until you check each number.'},
-  monitor: {title: 'Take a photo', step1: 'Snap the bedside monitor or the drip labels. The photo is sent to Novi to read — nothing is filled in until you check each number.'},
-  vent: {title: 'Ventilator photo', step1: 'Snap the ventilator screen. The photo is sent to Novi to read — nothing is filled in until you check each number.'},
-  flotrac: {title: 'FloTrac photo', step1: 'Snap the FloTrac / Vigileo screen. The photo is sent to Novi to read — nothing is filled in until you check each number.'}
+  auto: {title: 'Take a photo', step1: 'Snap the monitor, ventilator, or FloTrac screen. The photo is sent to Novi to read — Novi figures out which screen it is. Nothing fills in until you check the numbers and tap Confirm all.'},
+  monitor: {title: 'Take a photo', step1: 'Snap the bedside monitor or the drip labels. The photo is sent to Novi to read — nothing fills in until you check the numbers and tap Confirm all.'},
+  vent: {title: 'Ventilator photo', step1: 'Snap the ventilator screen. The photo is sent to Novi to read — nothing fills in until you check the numbers and tap Confirm all.'},
+  flotrac: {title: 'FloTrac photo', step1: 'Snap the FloTrac / Vigileo screen. The photo is sent to Novi to read — nothing fills in until you check the numbers and tap Confirm all.'}
 };
 function startPhoto(kind) {
   photoKind = kind;
   photoDataUrl = null; photoRead = null;
+  $('d-photo-apply').disabled = false;
   $('d-photo-preview').classList.add('hidden'); $('d-photo-preview').src = '';
   const copy = PHOTO_COPY[kind] || PHOTO_COPY.monitor;
   document.querySelector('#d-photo-modal h3').textContent = copy.title;
@@ -2151,7 +2159,7 @@ function sendPhotoRead() {
     if (res.body.kind === 'unknown') {
       photoRead = null;
       $('d-photo-results').innerHTML = '<p class="dash-note">Novi could not tell what screen this is. Try a closer, straighter shot of one screen at a time — the monitor, the ventilator, or the FloTrac.</p>';
-      updatePhotoApplyLabel();
+      $('d-photo-apply').disabled = true;
       photoShow(3);
       return;
     }
@@ -2177,25 +2185,9 @@ $('d-photo-input').addEventListener('change', () => {
   };
   reader.readAsDataURL(file);
 });
-function updatePhotoApplyLabel() {
-  const box = $('d-photo-results');
-  const n = box.querySelectorAll('input[type=checkbox]:checked').length;
-  $('d-photo-apply').textContent = n > 0 ? 'Confirm ' + n + ' field' + (n === 1 ? '' : 's') : 'Confirm fields';
-}
-/* Tap-to-confirm: a row starts light blue (Novi's read, not yet confirmed).
-   Tapping the row — or its checkbox — confirms it and the field turns navy.
-   Nothing is confirmed by default, so nothing slips in unreviewed. */
-function wireConfirmRow(row, chk) {
-  chk.addEventListener('change', () => {
-    row.classList.toggle('confirmed', chk.checked);
-    updatePhotoApplyLabel();
-  });
-  row.addEventListener('click', (e) => {
-    if (e.target === chk || e.target.tagName === 'INPUT') return;
-    chk.checked = !chk.checked;
-    chk.dispatchEvent(new Event('change'));
-  });
-}
+/* Confirm-all: every value in the modal is applied as shown. The user
+   verifies the numbers and fixes any that are wrong first, so nothing
+   needs a per-row tap. "Less certain" rows are flagged, not blocked. */
 function buildPhotoResults() {
   const box = $('d-photo-results');
   box.innerHTML = '';
@@ -2207,21 +2199,18 @@ function buildPhotoResults() {
     const uncertain = lessCertain.has(f.key);
     const row = document.createElement('div');
     row.className = uncertain ? 'photo-row less-certain' : 'photo-row';
-    const chk = document.createElement('input');
-    chk.type = 'checkbox'; chk.checked = false; chk.dataset.key = f.key;
     const lab = document.createElement('span');
     lab.textContent = f.label;
     const inp = document.createElement('input');
     inp.type = 'text'; inp.value = String(v); inp.dataset.key = f.key; inp.setAttribute('aria-label', f.label + ' value');
     const unit = document.createElement('span');
     unit.className = 'dash-note'; unit.textContent = f.unit;
-    row.append(chk, lab, inp, unit);
+    row.append(lab, inp, unit);
     if (uncertain) {
       const tag = document.createElement('span');
       tag.className = 'photo-tag'; tag.textContent = 'Less certain';
       row.appendChild(tag);
     }
-    wireConfirmRow(row, chk);
     box.appendChild(row);
   });
   /* Values with no worksheet field: shown read-only, never filled in. */
@@ -2248,14 +2237,12 @@ function buildPhotoResults() {
     ((photoRead && photoRead.drips) || []).forEach((d, i) => {
       const row = document.createElement('div');
       row.className = 'photo-row less-certain';
-      const chk = document.createElement('input');
-      chk.type = 'checkbox'; chk.checked = false; chk.dataset.drip = String(i);
+      row.dataset.drip = String(i);
       const lab = document.createElement('span');
       lab.textContent = 'Drip — ' + d.name + (d.amount !== null && d.amount !== undefined ? ' ' + d.amount + ' ' + (d.unit || '') : '');
       const tag = document.createElement('span');
       tag.className = 'photo-tag'; tag.textContent = 'Less certain';
-      row.append(chk, lab, tag);
-      wireConfirmRow(row, chk);
+      row.append(lab, tag);
       box.appendChild(row);
     });
   }
@@ -2263,57 +2250,40 @@ function buildPhotoResults() {
     const what = photoKind === 'vent' ? 'the ventilator screen' : photoKind === 'flotrac' ? 'the FloTrac screen' : 'the monitor';
     box.innerHTML = '<p class="dash-note">Novi could not read any numbers from that photo. Try a closer, straighter shot of ' + what + '.</p>';
   }
-  updatePhotoApplyLabel();
+  $('d-photo-apply').disabled = !box.querySelector('.photo-row');
 }
 $('d-photo-apply').addEventListener('click', () => {
   const box = $('d-photo-results');
-  box.querySelectorAll('input[type=checkbox][data-key]').forEach(chk => {
-    if (!chk.checked) return;
-    const f = photoFields().find(x => x.key === chk.dataset.key);
-    const inp = box.querySelector('input[type=text][data-key="' + chk.dataset.key + '"]');
-    if (!f || !inp) return;
+  box.querySelectorAll('input[type=text][data-key]').forEach(inp => {
+    const f = photoFields().find(x => x.key === inp.dataset.key);
+    if (!f) return;
     const el = $(f.field);
     if (el) { el.value = inp.value.trim(); el.dispatchEvent(new Event('input', {bubbles:true})); }
   });
   /* A repeat photo of the same drip updates its dose in place instead of
      adding a second copy of the drip. */
-  box.querySelectorAll('input[type=checkbox][data-drip]').forEach(chk => {
-    if (!chk.checked) return;
-    const d = (photoRead.drips || [])[Number(chk.dataset.drip)];
-    if (!d) return;
-    upsertPhotoDrip(d);
-  });
-  /* FloTrac photo: keep the read for the FloTrac panel — the checked
-     fillable values as confirmed in the modal, plus the unmapped ones
-     (CO/CI/SV/SVI/SVR) that have no worksheet field. Unchecked values
-     are left out. */
+  ((photoRead && photoRead.drips) || []).forEach(d => upsertPhotoDrip(d));
+  /* FloTrac photo: keep the read for the FloTrac panel — all values as
+     shown, plus the unmapped ones (CO/CI/SV/SVI/SVR) that have no
+     worksheet field. */
   if (photoKind === 'flotrac') {
     const d = activeDonor();
     if (d && photoRead) {
       const vals = {};
-      box.querySelectorAll('input[type=checkbox][data-key]').forEach(chk => {
-        if (!chk.checked) return;
-        const inp = box.querySelector('input[type=text][data-key="' + chk.dataset.key + '"]');
-        if (inp) vals[chk.dataset.key] = inp.value.trim();
-      });
+      box.querySelectorAll('input[type=text][data-key]').forEach(inp => { vals[inp.dataset.key] = inp.value.trim(); });
       ((photoRead.unmapped) || []).forEach(u => { vals[u.key] = String(u.value); });
       const lc = ((photoRead.lessCertain) || []).filter(k => vals[k] !== undefined);
       if (Object.keys(vals).length) { d.flotrac = {values: vals, lessCertain: lc, at: Date.now()}; persistDonors(); }
     }
   }
-  /* Vent photo: keep the read for the ventilator panel — the checked
-     fillable values as confirmed in the modal, plus the unmapped ones
-     (mode, rates, pressures, minute volume, I:E, EtCO2) that have no
-     worksheet field. Unchecked values are left out. */
+  /* Vent photo: keep the read for the ventilator panel — all values as
+     shown, plus the unmapped ones (mode, rates, pressures, minute
+     volume, I:E, EtCO2) that have no worksheet field. */
   if (photoKind === 'vent') {
     const d = activeDonor();
     if (d && photoRead) {
       const vals = {};
-      box.querySelectorAll('input[type=checkbox][data-key]').forEach(chk => {
-        if (!chk.checked) return;
-        const inp = box.querySelector('input[type=text][data-key="' + chk.dataset.key + '"]');
-        if (inp) vals[chk.dataset.key] = inp.value.trim();
-      });
+      box.querySelectorAll('input[type=text][data-key]').forEach(inp => { vals[inp.dataset.key] = inp.value.trim(); });
       ((photoRead.unmapped) || []).forEach(u => { vals[u.key] = String(u.value); });
       const lc = ((photoRead.lessCertain) || []).filter(k => vals[k] !== undefined);
       if (Object.keys(vals).length) { d.vent = {values: vals, lessCertain: lc, at: Date.now()}; persistDonors(); }
@@ -2523,6 +2493,9 @@ function renderRecs() {
   if (!ul) return;
   ul.innerHTML = '';
   const recs = (d && d.recs) || [];
+  const pending = recs.filter(r => r.status === 'pending').length;
+  const countEl = $('d-rec-count');
+  if (countEl) { countEl.textContent = pending + ' pending'; countEl.style.display = pending ? '' : 'none'; }
   if (!recs.length) {
     const li = document.createElement('li');
     li.className = 'dash-note'; li.style.border = 'none';
@@ -2533,7 +2506,7 @@ function renderRecs() {
   recs.slice().reverse().forEach(r => {
     const li = document.createElement('li');
     const label = r.status === 'followed' ? 'Followed' : r.status === 'changed' ? 'Changed' : r.status === 'not_followed' ? 'Not followed' : 'Pending';
-    let html = '<b>' + esc(fmtTime(new Date(r.at))) + '</b> — ' + esc(r.text) +
+    let html = '<b>' + esc(fmtTime(new Date(r.at))) + '</b> — <span class="rec-text">' + esc(r.text) + '</span>' +
       (r.target ? ' <span class="dash-note">(target ' + esc(r.target) + ')</span>' : '') +
       '<span class="rec-badge ' + r.status + '">' + label + '</span>';
     if (r.matched) html += '<br><span class="dash-note">Logged: ' + esc(r.matched.text) + ' at ' + esc(fmtTime(new Date(r.matched.ts))) + '</span>';

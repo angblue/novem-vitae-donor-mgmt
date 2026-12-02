@@ -1262,7 +1262,18 @@ function readVitals() {
   };
 }
 
-function svvFailed() { return SVV_CHECKS.filter(c => !$(c.id).checked); }
+function svvFailed() {
+  const failed = SVV_CHECKS.filter(c => c.id !== 'd-svv-tv' && !$(c.id).checked);
+  // The TV condition is data, not attestation: the app knows the entered
+  // TV and the PBW, so a mis-ticked box must never declare the SVV valid.
+  // When no TV/PBW is entered, fall back to the checkbox.
+  const p = profile(), v = readVitals();
+  const tvKg = (v.tv !== null && p.pbw !== null && p.pbw > 0) ? v.tv / p.pbw : null;
+  if (tvKg === null ? !$('d-svv-tv').checked : tvKg < 8) {
+    failed.push(SVV_CHECKS.find(c => c.id === 'd-svv-tv'));
+  }
+  return failed;
+}
 
 /* ---- organ evaluations: guide targets only ---- */
 function evalHeart(v) {
@@ -1506,6 +1517,13 @@ function updateDashboard() {
   $('d-pf-auto').textContent = pf !== null ? dfmt(pf, 0) : '—';
   $('d-tv-kg').textContent = tvKg !== null ? dfmt(tvKg, 1) + ' mL/kg PBW' : '—';
   $('d-svv-tv-note').textContent = tvKg !== null ? '(entered TV is ' + dfmt(tvKg, 1) + ' mL/kg PBW)' : '';
+  /* The TV box follows the entered TV: when the app knows TV and PBW it
+     sets the box from the numbers and locks it, so it cannot be
+     mis-ticked into declaring an SVV valid. With no TV/PBW entered,
+     the box stays manual. */
+  const tvBox = $('d-svv-tv');
+  if (tvKg !== null) { tvBox.checked = tvKg >= 8; tvBox.disabled = true; }
+  else { tvBox.disabled = false; }
 
   // monitor — entered values only
   const mon = (id, val, unit) => { const el = $(id); el.textContent = val === null ? '—' : val + (unit || ''); el.classList.toggle('dim', val === null); };

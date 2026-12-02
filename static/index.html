@@ -97,9 +97,9 @@
   .computed .formula{color:var(--muted);font-size:12.5px;margin-top:6px}
   .computed-row{display:flex;flex-wrap:wrap;gap:4px 22px}
   .computed-row span{white-space:nowrap}
-  .patient-monitor{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .patient-monitor{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
   @media (max-width:640px){.patient-monitor{grid-template-columns:1fr}}
-  .patient-svg{background:var(--mist);border:1px solid var(--line);border-radius:10px;padding:8px}
+  .patient-svg{background:var(--mist);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column}
   .patient-svg svg{width:100%;height:auto;display:block}
   .monitor{background:#101d2e;border-radius:10px;padding:14px 16px;color:#d7e5ef}
   .monitor .mon-title{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#8fa8bd;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
@@ -176,22 +176,42 @@
   .donor-chip .dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
   .donor-chip.on{border-color:var(--c,#999);box-shadow:inset 0 0 0 1px var(--c,#999)}
   .donor-strip{height:8px;border-radius:8px;background:var(--donor-color);margin:14px 0 0}
-  /* Inpatient whiteboard — identity header above the bed. White board,
-     aluminum-style frame, marker lettering; the band is the donor's
-     blanket color. */
+  /* Bedside scene — the patient image fills the panel to match the
+     monitor's height, cropped close on the patient (CSS only; the image
+     file is untouched). The whiteboard hangs on the wall above the bed,
+     over the top of the patient image. */
+  .patient-scene{position:relative;flex:1;min-height:380px;border-radius:8px;overflow:hidden}
+  .patient-scene img{width:100%;height:100%;object-fit:cover;object-position:30% 50%;display:block;border-radius:8px}
+  .patient-scene .whiteboard{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:560px;z-index:2;margin:0;box-shadow:0 6px 18px rgba(16,29,46,.35)}
+  /* Inpatient whiteboard — mounted on the wall above the bed. White board,
+     aluminum-style frame, marker tray at the bottom, marker lettering;
+     the band is the donor's blanket color. OPTN ID and coordinator are
+     editable right on the board. */
   .whiteboard{background:#fff;border:4px solid #b9c4cc;border-radius:8px;overflow:hidden;margin:0 0 16px;box-shadow:0 1px 4px rgba(16,29,46,.12)}
-  .wb-band{height:14px;background:var(--donor-color,#3E7A4E)}
+  .wb-band{height:12px;background:var(--donor-color,#3E7A4E)}
   .wb-body{padding:10px 16px 12px}
-  .wb-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-  .wb-number{font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:28px;font-weight:700;color:var(--navy);line-height:1.1}
-  .wb-date{font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:16px;color:var(--ink);white-space:nowrap}
-  .wb-optn{font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:22px;color:var(--ink);margin-top:2px}
+  .wb-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .wb-number{font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:32px;font-weight:700;color:var(--navy);line-height:1.1}
+  .wb-date{font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:18px;color:var(--ink);white-space:nowrap}
+  .wb-optn{display:flex;gap:10px;align-items:baseline;margin-top:4px}
+  .wb-optn label{font-size:13px;color:var(--muted);font-weight:600;flex:0 0 auto}
+  .wb-optn input{flex:1;min-width:0;border:none;border-bottom:2px dashed var(--steely);border-radius:0;padding:4px 2px;font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:24px;font-weight:700;color:var(--ink);background:transparent;text-transform:uppercase}
+  .wb-optn input:focus{outline:none;border-bottom-color:var(--navy)}
   .wb-coord{display:flex;gap:8px;align-items:center;margin-top:6px}
   .wb-coord label{font-size:13px;color:var(--muted);font-weight:600}
-  .wb-coord input{flex:1;min-width:0;border:none;border-bottom:2px dashed var(--steely);border-radius:0;padding:4px 2px;font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:18px;color:var(--ink);background:transparent}
+  .wb-coord input{flex:1;min-width:0;border:none;border-bottom:2px dashed var(--steely);border-radius:0;padding:4px 2px;font-family:'Segoe Print','Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:20px;color:var(--ink);background:transparent}
   .wb-coord input:focus{outline:none;border-bottom-color:var(--navy)}
+  .wb-tray{height:8px;background:#d5dce1;border-top:2px solid #b9c4cc}
   body.bedside .whiteboard{background:#16222f;border-color:#2c3d52}
-  body.bedside .wb-number,body.bedside .wb-optn,body.bedside .wb-date,body.bedside .wb-coord input{color:#d7e5ef}
+  body.bedside .wb-number,body.bedside .wb-optn input,body.bedside .wb-date,body.bedside .wb-coord input{color:#d7e5ef}
+  body.bedside .wb-tray{background:#24344a;border-top-color:#2c3d52}
+  @media (max-width:640px){
+    .patient-scene{min-height:300px}
+    .wb-number{font-size:28px}
+    .wb-optn input{font-size:22px}
+    .wb-date{font-size:15px}
+    .wb-coord input{font-size:18px}
+  }
   /* Closed-case banner + close-case modal rows (learning loop). */
   .closed-banner{border:1px solid #9db894;background:#f2f6f0;color:#3d6b34;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;margin:0 0 16px}
   body.bedside .closed-banner{background:#1d2f22;border-color:#2c4a34;color:#d7e5ef}
@@ -339,20 +359,6 @@
       </div>
 
       <div id="d-closed-banner" class="closed-banner hidden"></div>
-      <div class="whiteboard" id="d-whiteboard">
-        <div class="wb-band" id="d-wb-band"></div>
-        <div class="wb-body">
-          <div class="wb-top">
-            <span class="wb-number" id="d-wb-number">Donor 1</span>
-            <span class="wb-date" id="d-wb-date"></span>
-          </div>
-          <div class="wb-optn" id="d-wb-optn">OPTN —</div>
-          <div class="wb-coord">
-            <label for="d-wb-coordinator">Coordinator</label>
-            <input type="text" id="d-wb-coordinator" placeholder="Coordinator name" autocomplete="off">
-          </div>
-        </div>
-      </div>
 
       <div class="card answer-card">
         <div class="framework" id="d-framework">Enter MAP and CVP to classify the problem: preload, afterload, or contractility. (Guide §2)</div>
@@ -429,8 +435,28 @@
       <div class="card">
         <h3>Patient &amp; monitor</h3>
         <div class="patient-monitor">
-          <div class="patient-svg" role="img" aria-label="Illustration of a donor lying in a hospital bed">
-            <img src="/static/patient-bed.png" alt="Patient lying in a hospital bed with an IV drip" style="width:100%;height:auto;display:block;border-radius:8px">
+          <div class="patient-svg">
+            <div class="patient-scene">
+              <img src="/static/patient-bed.png" id="d-patient-img" alt="Patient lying in a hospital bed with an IV drip">
+              <div class="whiteboard" id="d-whiteboard">
+                <div class="wb-band" id="d-wb-band"></div>
+                <div class="wb-body">
+                  <div class="wb-top">
+                    <span class="wb-number" id="d-wb-number">Donor 1</span>
+                    <span class="wb-date" id="d-wb-date"></span>
+                  </div>
+                  <div class="wb-optn">
+                    <label for="d-wb-optn">OPTN</label>
+                    <input type="text" id="d-wb-optn" placeholder="—" autocomplete="off">
+                  </div>
+                  <div class="wb-coord">
+                    <label for="d-wb-coordinator">Coordinator</label>
+                    <input type="text" id="d-wb-coordinator" placeholder="Coordinator name" autocomplete="off">
+                  </div>
+                </div>
+                <div class="wb-tray"></div>
+              </div>
+            </div>
           </div>
           <div class="monitor">
             <div class="mon-title"><span>Monitor — entered values</span><span class="tag">Not live</span></div>
@@ -1460,15 +1486,18 @@ function updateDashboard() {
   updateWhiteboard();
 }
 
-/* Inpatient whiteboard — identity header for the active donor. Blanket
-   color band, donor number (position in the 5-donor list), OPTN ID, the
-   coordinator working this patient, and today's date. Updates on every
-   dashboard refresh, so switching donors repaints it. */
+/* Inpatient whiteboard — mounted on the wall above the bed, over the
+   patient image. Blanket color band, donor number (position in the
+   5-donor list), OPTN ID, the coordinator working this patient, and
+   today's date. Updates on every dashboard refresh, so switching donors
+   repaints it. OPTN ID and coordinator are editable right on the board. */
 function updateWhiteboard() {
   const d = activeDonor();
   const num = d ? donors.indexOf(d) + 1 : 1;
   $('d-wb-number').textContent = 'Donor ' + num;
-  $('d-wb-optn').textContent = (d && d.optnId) ? 'OPTN ' + d.optnId : 'OPTN —';
+  const optn = ((d && (d.optnId || (d.fields && d.fields['d-optn']) || '')) || '').toString().trim().toUpperCase();
+  const oi = $('d-wb-optn');
+  if (document.activeElement !== oi) oi.value = optn;
   $('d-wb-date').textContent = new Date().toLocaleDateString([], {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'});
   const ci = $('d-wb-coordinator');
   if (document.activeElement !== ci) ci.value = (d && d.coordinator) || '';
@@ -1593,9 +1622,10 @@ function applyDonorColor(d) {
 }
 function loadFormFrom(d) {
   DASH_FIELDS.forEach(id => { $(id).value = (d.fields && d.fields[id] !== undefined) ? d.fields[id] : ''; });
-  /* The coordinator input is not a DASH_FIELD, so restore it here — before
-     updateDashboard's saveDash re-captures it into the record. */
+  /* The whiteboard fields are not DASH_FIELDs, so restore them here —
+     before updateDashboard's saveDash re-captures them into the record. */
   $('d-wb-coordinator').value = (d.coordinator || '');
+  $('d-wb-optn').value = (d.optnId || (d.fields && d.fields['d-optn']) || '');
   if (!$('d-map-source').value) $('d-map-source').value = 'art';
   DASH_CHECKS.forEach(id => { $(id).checked = !!(d.checks && d.checks[id]); });
   pressors = (d.pressors || []).slice(); renderPressors();
@@ -1708,6 +1738,20 @@ $('d-wb-coordinator').addEventListener('input', () => {
   if (!d) return;
   d.coordinator = $('d-wb-coordinator').value.trim();
   persistDonors();
+});
+/* Whiteboard OPTN ID — editable on the board, kept in sync with the Donor
+   profile OPTN field and the donor record, so the handoff and handover
+   always see the same ID. */
+$('d-wb-optn').addEventListener('input', () => {
+  const d = activeDonor();
+  if (!d) return;
+  const optn = $('d-wb-optn').value.trim().toUpperCase();
+  d.optnId = optn;
+  if (!d.fields) d.fields = {};
+  d.fields['d-optn'] = optn;
+  $('d-optn').value = optn;
+  persistDonors();
+  updateDashboard();
 });
 $('d-pressor-select').addEventListener('change', () => {
   $('d-pressor-other').classList.toggle('hidden', $('d-pressor-select').value !== 'other');

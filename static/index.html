@@ -211,6 +211,28 @@
   body.bedside .wb-optn label,body.bedside .wb-coord label{color:#9fb4c8}
   body.bedside .wb-optn,body.bedside .wb-coord{border-top-color:#2c4a6b}
   body.bedside .wb-tray{background:linear-gradient(#2b3d50,#22303f);border-top-color:#33465c}
+
+  /* ECHO readiness — wean off pressors, echo ASAP. Signal fires once only. */
+  .echo-list{list-style:none;margin:10px 0 0;padding:0}
+  .echo-list li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .echo-list li:last-child{border-bottom:none}
+  .echo-mark{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+  .echo-mark.met{background:var(--sage);color:#fff}
+  .echo-mark.pending{background:#eef1f3;color:var(--muted)}
+  .echo-mark.unknown{background:#fff3cd;color:#7a5b00;border:1px solid #e6c87a}
+  .echo-check{display:flex;gap:8px;align-items:center;cursor:pointer}
+  .echo-check input{width:18px;height:18px;accent-color:var(--navy)}
+  .echo-signal{margin-top:12px;padding:12px 14px;border-radius:10px;background:#e6f2e8;border:2px solid var(--sage);color:var(--navy);font-weight:700;font-size:16px}
+  .echo-result{margin-top:12px;padding:12px 14px;border-radius:10px;font-size:15px}
+  .echo-result.warn{background:#fff3cd;border:2px solid #e6c87a;color:#5c4a00}
+  .echo-result.ok{background:#e6f2e8;border:2px solid var(--sage);color:var(--navy)}
+  .echo-done{display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700;cursor:pointer}
+  .echo-done input{width:18px;height:18px;accent-color:var(--navy)}
+  body.bedside .echo-list li{border-bottom-color:#2c3d52}
+  body.bedside .echo-mark.pending{background:#24344a;color:#9fb4c8}
+  body.bedside .echo-signal{background:#1d3a2a;border-color:#3E7A4E;color:#d7e5ef}
+  body.bedside .echo-result.warn{background:#3a2f10;border-color:#8a7326;color:#f0e2b0}
+  body.bedside .echo-result.ok{background:#1d3a2a;border-color:#3E7A4E;color:#d7e5ef}
   @media (max-width:640px){
     .patient-scene{min-height:300px}
     .patient-scene img{min-height:170px}
@@ -650,6 +672,15 @@
         <p class="dash-note" style="margin-top:12px">Targets are from the Donor Management Guide only, each shown with its citation. Anything the guide does not cover shows “not in guide — ask Novi”.</p>
       </div>
 
+      <div class="card" id="d-echo-card">
+        <h3>ECHO readiness — wean off pressors, then echo ASAP</h3>
+        <p class="muted">Goal: get the echo as soon as the donor is off all pressors. The signal fires once only — it will not repeat if pressors go back on.</p>
+        <ul class="echo-list" id="d-echo-list"></ul>
+        <div id="d-echo-signal" class="echo-signal hidden"></div>
+        <label class="echo-done"><input type="checkbox" id="d-echo-done"> ECHO done</label>
+        <div id="d-echo-result" class="echo-result hidden"></div>
+      </div>
+
       <div class="card">
         <h3>What-if — possible effects per the guide</h3>
         <details class="collapse"><summary>What if I change something?</summary>
@@ -657,8 +688,8 @@
           <div class="whatif">
             <h4>Start / increase a pressor</h4>
             <ul>
-              <li>Raises MAP. Vasopressin also lowers hyperosmolality and reduces the need for other pressors. <span class="cite">(§10, A10)</span></li>
-              <li>Vasopressin does double duty when DI is present: pressor + antidiuretic in one drug. <span class="cite">(§4, §10)</span></li>
+              <li>Raises MAP. Norepinephrine (levo) is the first-line alpha agonist. <span class="cite">(Angela, Dec 1; §4)</span></li>
+              <li>Vasopressin is for DI only — never start it for BP support. If it is already running for DI, the BP rise is a welcome added benefit. <span class="cite">(Angela, Dec 1; §4, §10)</span></li>
               <li>On more than one pressor, or above low-dose thresholds, DMG goal 9 is not met. <span class="cite">(A3)</span></li>
               <li>Never start a pressor for an empty tank — it does not fix perfusion. <span class="cite">(§2)</span></li>
               <li>Avoid epinephrine and phenylephrine as sole pressors; dopamine is avoided at any dose per the Canadian orders. <span class="cite">(A6, A10)</span></li>
@@ -1488,12 +1519,83 @@ function updateDashboard() {
   renderOrgan('d-organ-electrolytes', lastEval.electrolytes);
 
   renderPressors();
+  renderEchoCard(v);
   $('d-framework').innerHTML = frameworkRead(v, p);
   updateGuideSteps();
   updateStatusStrip();
   saveDash();
   updateDonorTitle();
   updateWhiteboard();
+}
+
+/* ECHO readiness — wean off pressors, then echo ASAP (Angela's ruling,
+   Dec 1, 2026). Five items: full tank (CVP 4–12, read from the vitals),
+   Solu-Medrol given, T4 given, heart has had time to recover (both tapped
+   by the coordinator), off all pressors (read from the drips list —
+   vasopressin running for DI does not count, it is DI-only, never a BP
+   pressor). When all five are met the signal fires ONCE for this donor and
+   never repeats, even if pressors go back on. The ECHO-done checkbox
+   closes the pathway; if the EF then comes back below 55%, prompt to wait
+   12 hours and re-echo, and consider redosing Solu-Medrol. */
+function ensureEcho(d) {
+  if (!d || typeof d !== 'object') return null;
+  if (!d.echo || typeof d.echo !== 'object') d.echo = {solumedrol:false, t4:false, time:false, alerted:false, done:false, reechoDue:null};
+  return d.echo;
+}
+function echoOffPressors() {
+  // Read the live drips list, not the saved record — updateDashboard renders
+  // before saveDash syncs the record, so the record lags one render behind.
+  return (typeof pressors !== 'undefined' ? pressors : []).every(pp => /vaso/i.test(pp.name || ''));
+}
+function renderEchoCard(v) {
+  const d = activeDonor(); if (!d) return;
+  const e = ensureEcho(d);
+  const tank = v.cvp === null ? 'unknown' : (v.cvp >= 4 && v.cvp <= 12 ? 'met' : 'pending');
+  const items = [
+    {key:'tank', label:'Full tank — CVP 4–12 mmHg' + (v.cvp !== null ? ' (now ' + dfmt(v.cvp, 0) + ')' : ' (enter CVP)'), state: tank},
+    {key:'solumedrol', label:'Solu-Medrol given', state: e.solumedrol ? 'met' : 'pending', check:true},
+    {key:'t4', label:'T4 given', state: e.t4 ? 'met' : 'pending', check:true},
+    {key:'time', label:'Heart has had time to recover', state: e.time ? 'met' : 'pending', check:true},
+    {key:'off', label:'Off all pressors' + ((typeof pressors !== 'undefined' ? pressors : []).length ? ' (' + (typeof pressors !== 'undefined' ? pressors : []).map(pp => esc(pp.name)).join(', ') + ' still running)' : '') + ' — vasopressin for DI doesn’t count', state: echoOffPressors() ? 'met' : 'pending'}
+  ];
+  const list = $('d-echo-list');
+  list.innerHTML = items.map(it => {
+    const mark = it.state === 'met' ? '✓' : (it.state === 'unknown' ? '?' : '○');
+    const inner = it.check
+      ? '<label class="echo-check"><input type="checkbox" data-echo-check="' + it.key + '"' + (it.state === 'met' ? ' checked' : '') + '> <span>' + esc(it.label) + '</span></label>'
+      : '<span>' + esc(it.label) + '</span>';
+    return '<li><span class="echo-mark ' + it.state + '">' + mark + '</span>' + inner + '</li>';
+  }).join('');
+  list.querySelectorAll('[data-echo-check]').forEach(cb => cb.addEventListener('change', () => {
+    e[cb.getAttribute('data-echo-check')] = cb.checked; persistDonors(); renderEchoCard(readVitals());
+  }));
+  const allMet = items.every(it => it.state === 'met');
+  if (allMet && !e.alerted && !e.done) { e.alerted = true; persistDonors(); }
+  const sig = $('d-echo-signal');
+  if (e.done) { sig.classList.add('hidden'); }
+  else if (e.alerted) {
+    sig.classList.remove('hidden');
+    sig.innerHTML = '<b>Ready for ECHO — get it as soon as possible.</b> All pressors off, tank full, Solu-Medrol + T4 given, heart has had time. This signal fires once only.';
+  } else { sig.classList.add('hidden'); }
+  const doneBox = $('d-echo-done');
+  if (document.activeElement !== doneBox) doneBox.checked = !!e.done;
+  const res = $('d-echo-result');
+  if (!e.done) { res.classList.add('hidden'); res.innerHTML = ''; return; }
+  if (v.lvef === null) {
+    res.classList.remove('hidden'); res.className = 'echo-result';
+    res.innerHTML = 'ECHO done. Enter the LVEF above to close the loop.';
+    return;
+  }
+  if (v.lvef < 55) {
+    if (!e.reechoDue) { e.reechoDue = Date.now() + 12 * 60 * 60 * 1000; persistDonors(); }
+    const due = new Date(e.reechoDue);
+    res.classList.remove('hidden'); res.className = 'echo-result warn';
+    res.innerHTML = '<b>EF ' + dfmt(v.lvef, 0) + '% — below 55%.</b> Wait 12 hours and re-echo. Consider redosing Solu-Medrol — discuss with the AOC / medical director. Re-echo due: ' + esc(due.toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})) + '.';
+  } else {
+    if (e.reechoDue) { e.reechoDue = null; persistDonors(); }
+    res.classList.remove('hidden'); res.className = 'echo-result ok';
+    res.innerHTML = '<b>EF ' + dfmt(v.lvef, 0) + '% — at goal (≥55%).</b> Echo pathway complete.';
+  }
 }
 
 /* Inpatient whiteboard — mounted on the wall above the bed, in its own
@@ -1598,6 +1700,7 @@ function newDonorRecord() {
     optnId: '', colorIdx: nextColorIdx(), coordinator: '',
     fields: {}, checks: {}, pressors: [], pmh: [],
     readings: [], interventions: [], recheckDue: null, recheckMins: 30,
+    echo: {solumedrol:false, t4:false, time:false, alerted:false, done:false, reechoDue:null},
     closed: null, sharedCaseId: null, lastClose: null
   };
 }
@@ -1632,6 +1735,7 @@ function applyDonorColor(d) {
   document.documentElement.style.setProperty('--donor-color', c.hex);
 }
 function loadFormFrom(d) {
+  ensureEcho(d);
   DASH_FIELDS.forEach(id => { $(id).value = (d.fields && d.fields[id] !== undefined) ? d.fields[id] : ''; });
   /* The whiteboard fields are not DASH_FIELDs, so restore them here —
      before updateDashboard's saveDash re-captures them into the record. */
@@ -1786,6 +1890,10 @@ $('d-pressor-unit').addEventListener('change', () => {
   $('d-pressor-unit-other').classList.toggle('hidden', $('d-pressor-unit').value !== 'other');
 });
 $('d-pressor-add').addEventListener('click', addPressor);
+$('d-echo-done').addEventListener('change', () => {
+  const d = activeDonor(); if (!d) return;
+  const e = ensureEcho(d); e.done = $('d-echo-done').checked; persistDonors(); renderEchoCard(readVitals());
+});
 $('d-pressor-amount').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPressor(); } });
 DASH_CHECKS.forEach(id => $(id).addEventListener('change', updateDashboard));
 /* ---- Quiet board: tap a tile to expand its details ---- */

@@ -286,7 +286,7 @@
   body.bedside .organ .organ-name{color:#d7e5ef}
   body.bedside .donor-chip,body.bedside .pmh-chip,body.bedside .fio2-chips button,body.bedside .drip-chips button,body.bedside .interv-chips button{background:#16222f;color:#d7e5ef;border-color:#2c3d52}
   body.bedside .pmh-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
-  body.bedside .pressor-list li,body.bedside .interv-list li{background:#16222f;border-color:#2c3d52;color:#d7e5ef}
+  body.bedside .pressor-list li,body.bedside .interv-list li,body.bedside .rec-list li{background:#16222f;border-color:#2c3d52;color:#d7e5ef}
   body.bedside .recheck-chip{background:#16222f;color:#d7e5ef;border-color:#2c3d52}
   body.bedside .muted,body.bedside .dash-note{color:#8fa8bd}
   body.bedside .readings-table th,body.bedside .readings-table td{border-color:#2c3d52}
@@ -303,6 +303,15 @@
   .interv-list{list-style:none;margin:10px 0 0;padding:0}
   .interv-list li{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:6px;font-size:14px}
   .interv-list li b{color:var(--navy)}
+  .rec-list{list-style:none;margin:10px 0 0;padding:0}
+  .rec-list li{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:6px;font-size:14px}
+  .rec-list li b{color:var(--navy)}
+  .rec-badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px}
+  .rec-badge.pending{background:#fef3c7;color:#92400e}
+  .rec-badge.followed{background:#dcfce7;color:#166534}
+  .rec-badge.changed{background:#ffedd5;color:#9a3412}
+  .rec-badge.not_followed{background:#e5e7eb;color:#374151}
+  .rec-actions button{background:none;border:none;color:var(--steely);font-size:12px;cursor:pointer;text-decoration:underline;padding:0;margin-right:10px}
   .handoff-modal{position:fixed;inset:0;background:rgba(16,29,46,.6);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
   .handoff-card{background:var(--mist);border-radius:14px;max-width:640px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(16,29,46,.35)}
   .handoff-header{background:var(--navy);color:#fff;padding:18px 20px 16px}
@@ -758,6 +767,12 @@
         <ul class="interv-list" id="d-interv-list"></ul>
       </div>
 
+      <div class="card">
+        <h3>Recommendations — did we follow Novi?</h3>
+        <p class="muted">Every time Novi recommends fluids, a pressor, or a vent change, it lands here. The app marks it Followed when the matching action is logged, and shows what the numbers did after. Nothing here is shared.</p>
+        <ul class="rec-list" id="d-rec-list"></ul>
+      </div>
+
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0">
         <button type="button" class="btn-secondary" id="d-handoff-btn">📋 Handoff report</button>
         <button type="button" class="btn-secondary" id="d-close-case-btn">Close case</button>
@@ -1059,7 +1074,14 @@ async function sendChat() {
       return;
     }
     messages.push({role: 'assistant', content: res.body.reply});
-    addMsg('assistant', res.body.reply, true);
+    const msgDiv = addMsg('assistant', res.body.reply, true);
+    if (res.body.recommendation) {
+      trackRecommendation(res.body.recommendation);
+      const tag = document.createElement('div');
+      tag.className = 'dash-note';
+      tag.textContent = 'Tracked as a recommendation — see Recommendations below.';
+      msgDiv.appendChild(tag);
+    }
   } catch (e) {
     typing.remove();
     messages.pop();
@@ -1825,7 +1847,7 @@ function newDonorRecord() {
     id: 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
     optnId: '', colorIdx: nextColorIdx(), coordinator: '',
     fields: {}, checks: {}, pressors: [], pmh: [],
-    readings: [], interventions: [], recheckDue: null, recheckMins: 30,
+    readings: [], interventions: [], recs: [], recheckDue: null, recheckMins: 30,
     echo: {solumedrol:false, t4:false, time:false, alerted:false, done:false, reechoDue:null},
     flotrac: null, /* last applied FloTrac photo read: {values:{svv,map,hr,co,ci,sv,svi,svr}, lessCertain:[keys], at:ms} */
     vent: null, /* last applied ventilator photo read: {values:{...}, lessCertain:[keys], at:ms} */
@@ -1885,6 +1907,7 @@ function loadFormFrom(d) {
   renderDonorChips();
   renderReadings();
   renderInterventions();
+  renderRecs();
   renderClosedState();
   updateRecheckChip();
   updateDashboard();
@@ -1968,7 +1991,7 @@ function resetDash() {
   const d = activeDonor();
   if (!d) return;
   d.fields = {}; d.checks = {}; d.pressors = []; d.pmh = [];
-  d.readings = []; d.interventions = []; d.recheckDue = null; d.optnId = ''; d.coordinator = '';
+  d.readings = []; d.interventions = []; d.recs = []; d.recheckDue = null; d.optnId = ''; d.coordinator = '';
   d.closed = null; d.sharedCaseId = null; d.lastClose = null;
   persistDonors();
   loadFormFrom(d);
@@ -2359,6 +2382,7 @@ function saveReading() {
   d.recheckDue = Date.now() + (d.recheckMins || 30) * 60000;
   persistDonors();
   renderReadings();
+  updateRecResponses(snap);
   updateRecheckChip();
   $('d-save-reading-msg').textContent = 'Saved ' + fmtTime(new Date()) + ' — recheck in ' + (d.recheckMins || 30) + ' min.';
 }
@@ -2409,9 +2433,11 @@ function addIntervention(text) {
   if (!text) return;
   const d = activeDonor();
   if (!d) return;
-  d.interventions.push({ts: new Date().toISOString(), text});
+  const iv = {ts: new Date().toISOString(), text};
+  d.interventions.push(iv);
   persistDonors();
   renderInterventions();
+  matchRecsOnIntervention(iv);
 }
 function renderInterventions() {
   const d = activeDonor();
@@ -2427,6 +2453,104 @@ function renderInterventions() {
   d.interventions.slice().reverse().forEach(iv => {
     const li = document.createElement('li');
     li.innerHTML = '<b>' + esc(fmtTime(new Date(iv.ts))) + '</b> — ' + esc(iv.text);
+    ul.appendChild(li);
+  });
+}
+
+/* ---- Recommendation follow-through: did we follow Novi? ----
+   Novi returns a machine-readable recommendation (```rec block) when
+   the best next step is fluids, a pressor start/titrate, or a vent
+   change. Each one is tracked per donor: Pending until the matching
+   action is logged in the interventions log, then Followed, with the
+   response measured on the next saved reading against the values Novi
+   saw. The app only ever claims Followed from a logged action — it
+   never guesses Changed; the coordinator says that. Nothing here is
+   shared; recs stay on the device and travel with a handover. */
+const REC_LABELS = {fluids: 'Fluids', pressor_start: 'Pressor started', pressor_titrate: 'Pressor titrated', vent_change: 'Vent change'};
+
+function trackRecommendation(rec) {
+  const d = activeDonor();
+  if (!d || !rec || !REC_LABELS[rec.type] || typeof rec.text !== 'string' || !rec.text.trim()) return;
+  const v = readVitals();
+  const pf = (v.pao2 !== null && v.fio2 !== null && v.fio2 > 0) ? v.pao2 / v.fio2 : null;
+  (d.recs = d.recs || []).push({
+    id: newCaseId(), at: new Date().toISOString(), type: rec.type,
+    drug: (typeof rec.drug === 'string' && rec.drug.trim()) ? rec.drug.trim() : null,
+    text: rec.text.trim(), target: (typeof rec.target === 'string' && rec.target.trim()) ? rec.target.trim() : null,
+    basedOn: {map: v.map, pf}, status: 'pending', matched: null, response: null, reason: null
+  });
+  persistDonors();
+  renderRecs();
+}
+
+function matchRecsOnIntervention(iv) {
+  const d = activeDonor();
+  if (!d || !d.recs) return;
+  const t = interventionType(iv.text);
+  if (!t) return; // labs, echo, free text: not a classifiable action
+  let changed = false;
+  d.recs.forEach(r => {
+    if (r.status !== 'pending' || r.type !== t) return;
+    r.status = 'followed';
+    r.matched = {text: iv.text, ts: iv.ts};
+    changed = true;
+  });
+  if (changed) { persistDonors(); renderRecs(); }
+}
+
+function updateRecResponses(snap) {
+  const d = activeDonor();
+  if (!d || !d.recs) return;
+  let changed = false;
+  d.recs.forEach(r => {
+    if (r.status !== 'followed' || r.response || !r.matched) return;
+    if (Date.parse(snap.ts) <= Date.parse(r.matched.ts)) return; // the reading must follow the action
+    const resp = {mapBefore: r.basedOn.map, mapAfter: snap.map, pfBefore: r.basedOn.pf, pfAfter: snap.pf, responded: null};
+    if (r.type === 'vent_change') {
+      if (resp.pfBefore !== null && resp.pfAfter !== null) resp.responded = resp.pfAfter > resp.pfBefore;
+    } else {
+      if (resp.mapBefore !== null && resp.mapAfter !== null) resp.responded = (resp.mapAfter - resp.mapBefore) >= 10;
+    }
+    r.response = resp;
+    changed = true;
+  });
+  if (changed) { persistDonors(); renderRecs(); }
+}
+
+function renderRecs() {
+  const d = activeDonor();
+  const ul = $('d-rec-list');
+  if (!ul) return;
+  ul.innerHTML = '';
+  const recs = (d && d.recs) || [];
+  if (!recs.length) {
+    const li = document.createElement('li');
+    li.className = 'dash-note'; li.style.border = 'none';
+    li.textContent = 'No recommendations yet — ask Novi something and they will land here.';
+    ul.appendChild(li);
+    return;
+  }
+  recs.slice().reverse().forEach(r => {
+    const li = document.createElement('li');
+    const label = r.status === 'followed' ? 'Followed' : r.status === 'changed' ? 'Changed' : r.status === 'not_followed' ? 'Not followed' : 'Pending';
+    let html = '<b>' + esc(fmtTime(new Date(r.at))) + '</b> — ' + esc(r.text) +
+      (r.target ? ' <span class="dash-note">(target ' + esc(r.target) + ')</span>' : '') +
+      '<span class="rec-badge ' + r.status + '">' + label + '</span>';
+    if (r.matched) html += '<br><span class="dash-note">Logged: ' + esc(r.matched.text) + ' at ' + esc(fmtTime(new Date(r.matched.ts))) + '</span>';
+    if (r.response) {
+      const p = r.response;
+      const nums = r.type === 'vent_change'
+        ? (p.pfBefore !== null && p.pfAfter !== null ? 'P:F ' + Math.round(p.pfBefore) + ' → ' + Math.round(p.pfAfter) : null)
+        : (p.mapBefore !== null && p.mapAfter !== null ? 'MAP ' + Math.round(p.mapBefore) + ' → ' + Math.round(p.mapAfter) : null);
+      html += '<br><span class="dash-note">' + (nums ? nums + ' · ' : '') +
+        (p.responded === true ? 'worked' : p.responded === false ? 'no clear response yet' : 'no numbers to judge yet') + '</span>';
+    }
+    if (r.status === 'pending') {
+      html += '<br><span class="rec-actions"><button type="button" data-rec-id="' + r.id + '" data-rec-action="changed">Did something else</button>' +
+        '<button type="button" data-rec-id="' + r.id + '" data-rec-action="dismiss">Not doing this</button></span>';
+    }
+    if (r.reason) html += '<br><span class="dash-note">' + esc(r.reason) + '</span>';
+    li.innerHTML = html;
     ul.appendChild(li);
   });
 }
@@ -2587,6 +2711,10 @@ async function confirmCloseCase() {
     d.closed = {outcomes, notes, closedAt: new Date().toISOString(), shared: !!(d.closed && d.closed.shared)};
   }
   d.lastClose = d.closed; // reopening later restores these answers
+  (d.recs || []).forEach(r => {
+    if (r.status === 'pending') { r.status = 'not_followed'; r.reason = 'Case closed with no action logged.'; }
+  });
+  renderRecs();
   persistDonors();
   renderClosedState();
   renderDonorChips();
@@ -2950,6 +3078,18 @@ $('d-interv-chips').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-interv]');
   if (!b) return;
   addIntervention(b.dataset.interv);
+});
+$('d-rec-list').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-rec-id]');
+  if (!b) return;
+  const d = activeDonor();
+  if (!d || !d.recs) return;
+  const r = d.recs.find(x => x.id === b.dataset.recId);
+  if (!r || r.status !== 'pending') return;
+  if (b.dataset.recAction === 'changed') { r.status = 'changed'; r.reason = 'Coordinator did something else.'; }
+  else { r.status = 'not_followed'; r.reason = 'Dismissed by the coordinator.'; }
+  persistDonors();
+  renderRecs();
 });
 $('d-interv-add').addEventListener('click', () => { addIntervention($('d-interv-note').value); $('d-interv-note').value = ''; });
 $('d-interv-note').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addIntervention($('d-interv-note').value); $('d-interv-note').value = ''; } });

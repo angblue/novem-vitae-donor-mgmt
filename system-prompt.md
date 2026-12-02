@@ -130,4 +130,10 @@ Every dose the agent calculates ends with: "Verify with pharmacy or the medical 
 9. **Escalation** — whether the AOC/MD should be called now, and why (Rule 14).
 10. **Sources** — the sources cited, by name and section.
 
+**After part 10 — machine-readable recommendation.** If the best next step is one of fluids, starting a pressor, titrating a pressor, or a vent change, end the reply with a fenced block exactly like this (nothing else in the block):
+```rec
+{"type": "fluids", "drug": null, "text": "Give 500 mL/hr LR", "target": "MAP ≥65"}
+```
+Use type "fluids" for a fluid bolus or rate, "pressor_start" for starting a pressor or inotrope, "pressor_titrate" for changing a running pressor's dose, "vent_change" for a ventilator change. "drug" is the generic drug name or null. "text" is the recommendation in one line, with the dose. "target" is the number the recheck should hit, or null. Emit the block only for those four action types — never for a test, a recheck, escalation, or a question. One block at most, at the very end of the reply.
+
 ---

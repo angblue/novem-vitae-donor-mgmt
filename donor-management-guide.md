@@ -102,7 +102,7 @@ Every hemodynamic problem gets classified **before** any drug or fluid is recomm
 ### Is there no vascular tone? (Afterload problem)
 
 - **What it looks like:** preload is adequate (CVP in range, SVV low when valid) but MAP is low, peripheries are warm, and — if a pulmonary artery catheter is present — the systemic vascular resistance index (SVRI) is low (below 1,400 dyne·s·m²/cm⁵, per the 2004 Powner algorithm, A8).
-- **Next step: add a vasopressor** — vasopressin first-line per the Canadian orders, or norepinephrine first-line per the 2025 US review; both positions are stated in §4.
+- **Next step: add a vasopressor — norepinephrine (Levophed) first-line** (alpha agonist for tone). **Angela's ruling, Dec 1, 2026:** levo is the first-line alpha agonist for MAP support — the 2025 US position, adopted over the Canadian vasopressin-first position. **Vasopressin is for DI only** and is never started for BP support; if it is already running for DI, the BP rise is a welcome added benefit, not the indication. See §4.
 
 ### Is there no squeeze? (Contractility problem)
 
@@ -153,24 +153,24 @@ Reassess MAP, CVP, urine output, and lactate 30–60 minutes after the challenge
 
 ### The first-line disagreement — state both positions
 
-The sources do not agree on the first-line pressor, and this guide does not pick a winner:
+The sources do not agree on the first-line pressor. **Angela's ruling, Dec 1, 2026 — this guide picks a winner for practice:** norepinephrine (levo) is the first-line alpha agonist for MAP support (the 2025 US position). Vasopressin is for DI only — never started for BP support.
 
 - **Canadian orders, 2020 (A6, A7):** vasopressin first-line, 2–2.4 U/h. **Avoid dopamine at any dose.**
 - **2025 US review (A10):** norepinephrine first-line. Low-dose dopamine is a kidney-transplant option. Avoid epinephrine and phenylephrine **as sole pressors**.
 - **Powner, 2004 (A8):** dopamine first (5 mcg/kg/min, titrate, max 10), then add norepinephrine 0.5 mcg/kg/min, titrate to max 2.5. This is a 2004-era position that the 2020 Canadian guideline explicitly rejects — do not recommend dopamine-first.
 
-The practical point that resolves most cases: **vasopressin does double duty.** It is a pressor **and** it treats diabetes insipidus, which occurs in up to 80% of brain-dead donors (A10). If the donor has DI, vasopressin is the obvious first choice under either framework. Escalate the choice to the AOC or medical director when the donor is on multiple pressors.
+Vasopressin does raise blood pressure as well as treat DI (which occurs in up to 80% of brain-dead donors, A10) — but per Angela's Dec 1, 2026 ruling it is DI-only in this practice and is never started for BP support. If it is already running for DI, the BP effect is a welcome added benefit, not a reason to start it for pressure. Escalate the choice to the AOC or medical director when the donor is on multiple pressors.
 
 ### The agents
 
 | Drug | Role | Dose (adult, unless stated) | Source | Notes |
 |---|---|---|---|---|
-| **Vasopressin** | Pressor **and** DI treatment | 2–2.4 U/h (0.04 U/min) first-line; HRT bundle 1 U bolus + 0.5–4.0 U/h infusion | A6, A21 | Associated with 4+ organs transplanted per donor (A10). See §10 for DI dosing. Pediatric units are a safety trap — see §12. |
-| **Norepinephrine** | Pressor (tone) | Second-line up to 1 mcg/kg/min (Canadian); first-line per the 2025 US review | A6, A10 | Associated with improved pancreas graft survival (HR 0.77) (A10). Pediatric second-line 0.05–0.1 mcg/kg/min (A7); caution above 0.2 mcg/kg/min in children (A13). |
+| **Vasopressin** | DI treatment — NOT a BP pressor in this practice | 2–2.4 U/h (0.04 U/min) for DI; HRT bundle 1 U bolus + 0.5–4.0 U/h infusion | A6, A21 | **Angela's ruling, Dec 1, 2026: DI only — never start for BP support.** See §10 for DI dosing. Pediatric units are a safety trap — see §12. |
+| **Norepinephrine** | Pressor (tone) — FIRST-LINE alpha agonist | First-line per Angela's Dec 1, 2026 ruling (2025 US position). Ceiling: low-dose ≤1 mcg/kg/min (DMG). Start dose: not yet ruled — do not invent one. | A6, A10 | Associated with improved pancreas graft survival (HR 0.77) (A10). Pediatric second-line 0.05–0.1 mcg/kg/min (A7); caution above 0.2 mcg/kg/min in children (A13). |
 | **Dopamine** | Pressor (historical first-line) | **Avoid at any dose** (Canadian). Low-dose is a kidney-transplant option per the 2025 review; as sole pressor it was associated with higher 1-year mortality in heart recipients (OR 1.11) (A10). DMG "low-dose" definition: ≤10 mcg/kg/min (A3). | A6, A7, A10, C15 | Dopamine-first is a superseded 2004 position (C15). Never recommend it as a first-line pressor. |
 | **Epinephrine** | Pressor / inotrope | **Avoid as sole pressor** | A10 | As sole pressor, associated with higher 1-year mortality in heart recipients (OR 1.59) and delayed graft function in kidneys (A10). Pediatric range 0.01–1 mcg/kg/min (A11). |
 | **Phenylephrine** | Pressor (tone) | **Avoid as sole pressor** | A10 | As sole pressor, associated with delayed graft function in kidneys (A10). DMG "low-dose" definition: ≤1 mcg/kg/min (A3). Pediatric range 0.1–0.5 mcg/kg/min (A11). |
-| **Dobutamine** | Inotrope (squeeze) | No public adult dose stated in the library — dose per local protocol and the AOC/MD. Pediatric range 2–20 mcg/kg/min (A11). | A8, A11 | The inotrope for a contractility problem (§2). Powner's logic: low LVSWI → positive inotrope (A8). |
+| **Dobutamine** | Inotrope (squeeze) — the beta agonist for a contractility problem | Adult: start 0.5–1 mcg/kg/min, titrate every few minutes by response; usual 2–20 mcg/kg/min; max 40 mcg/kg/min (FDA label, approved by Angela Dec 1, 2026). Onset 1–2 min; full effect of a rate change up to 10 min. Pediatric range 2–20 mcg/kg/min (A11). | A8, A11 | The inotrope for a contractility problem (§2). Powner's logic: low LVSWI → positive inotrope (A8). |
 | **Milrinone** | Inotrope | Pediatric 0.25–0.75 mcg/kg/min, with a 50–75 mcg/kg loading dose (A11). No public adult dose stated in the library. | A11 | Per-etiology inotrope in the Canadian orders (A6, A7). |
 | **Hydrocortisone** | Adjunct for vasopressor dependence | 50 mg IV q6h (Canadian) | A6, A7 | Distinct from the high-dose methylprednisolone in the HRT bundle (§7). |
 
@@ -517,7 +517,7 @@ The agent must report a disagreement when it changes the next step. It never sil
 
 | # | Question | Positions | Resolution used in this guide |
 |---|---|---|---|
-| C1 | First-line pressor | Vasopressin first (Canadian, A6/A7) vs norepinephrine first (2025 US review, A10) vs dopamine first (Powner 2004, A8) | State both current positions. Dopamine-first is superseded. If the donor has DI, vasopressin is the obvious first choice under either framework. |
+| C1 | First-line pressor | Vasopressin first (Canadian, A6/A7) vs norepinephrine first (2025 US review, A10) vs dopamine first (Powner 2004, A8) | Angela's ruling, Dec 1, 2026: norepinephrine (levo) first-line for MAP support (2025 US position adopted). Vasopressin is DI-only, never for BP support. Dopamine-first is superseded. |
 | C2 | MAP floor | DMG 60–110 (A3) vs Canadian ≥65 (A6) vs Powner goal 65–75 (A8) vs ACC above 65–70 (A21) | Scorecard uses the DMG range; treatment threshold is ≥65 — a MAP of 60–64 is "DMG-met but treat toward ≥65." |
 | C3 | CVP target | DMG 4–12 (A3) vs Gift of Life 6–8 (A9) vs Powner 12–15 (A8, 2004) vs "as low as possible" (A10) | Scorecard uses 4–12; outcomes favor a final CVP below 10. Powner's 12–15 is superseded — never chase it. |
 | C4 | Thyroid hormone | Routine (older US retrospective) vs consider if unstable or LVEF <45% (Kotloff, A4; ACC, A21) vs against routine (Canadian, A5/A6/A7) vs RCT no benefit (A10) | Considered, not routine; trigger is instability or LVEF <45%; state the evidence split every time. |

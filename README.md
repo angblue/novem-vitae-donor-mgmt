@@ -15,7 +15,7 @@ escalation, sources).
 
 ## Source files (do not edit the clinical content)
 
-- `system-prompt.md` — the 20 rules + output format, copied verbatim from
+- `system-prompt.md` — the 21 rules + output format, copied verbatim from
   the design doc (`donor-management-assistant-design.md`, Section 2).
 - `donor-management-guide.md` — the approved Novem Vitae Donor Management
   Guide (Nov 23, 2026), copied verbatim. This is the single source of truth

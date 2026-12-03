@@ -8,7 +8,7 @@ Claude is called server-side only, via the custom.anthropic connector
 surrogate (preferred on this VM) or the ANTHROPIC_API_KEY env var
 (fallback, e.g. on Render). See claude_reply() below.
 
-The assistant's instructions (the 20 rules + the fixed 10-part output
+The assistant's instructions (the 21 rules + the fixed 10-part output
 format) live in system-prompt.md — copied verbatim from the Donor
 Management Assistant design doc, Section 2. The knowledge base is
 donor-management-guide.md — the approved Novem Vitae Donor Management
@@ -18,6 +18,7 @@ import calendar
 import hashlib
 import json
 import os
+import re
 import secrets
 import sqlite3
 import sys
@@ -61,7 +62,7 @@ SYSTEM_PROMPT = (
     "The 'source library' your rules refer to IS this guide. If the guide "
     "does not cover the question, say so plainly and escalate (Rule 14). "
     "You are not a doctor, not an order writer, and you never write orders.\n\n"
-    "--- YOUR INSTRUCTIONS (20 RULES + OUTPUT FORMAT) ---\n\n"
+    "--- YOUR INSTRUCTIONS (21 RULES + OUTPUT FORMAT) ---\n\n"
     + RULES_TEXT
     + "\n\n--- YOUR KNOWLEDGE: DONOR MANAGEMENT GUIDE — NOVEM VITAE CONSULTING ---\n\n"
     + GUIDE_TEXT
@@ -75,6 +76,113 @@ ASSISTANT_NOT_CONNECTED = {
         "API key. (Angela: add a fresh key and restart the server.)"
     ),
 }
+
+# ---------------------------------------------------------------- PHI scrubbing
+# Donors are OPTN ID only. No patient name, MRN, or date of birth may
+# reach Claude or be stored by this server. Free text is the leak: a
+# coordinator can type an identifier into chat, a case note, or an
+# intervention line, and a monitor photo can show one in its header.
+# The scrubber below redacts obvious identifier patterns before any
+# text is sent to Claude or stored. It is pattern-based, not perfect:
+# - A patient NAME typed in free text cannot be reliably detected, so
+#   names are NOT caught by these patterns. Rule 21 tells Novi never
+#   to ask for, repeat, or store one, and the photo buttons tell
+#   coordinators to keep the monitor header out of frame.
+# - A bare 6-digit number is NEVER scrubbed: that is the OPTN ID shape
+#   ("OPTN ID: 123456"), and the OPTN ID must keep flowing untouched.
+#   Only a number labelled as an MRN is scrubbed, whatever its length.
+# - A date is scrubbed only when it is labelled as a date of birth or
+#   written as a full numeric date (MM/DD/YYYY or MM-DD-YYYY). A
+#   month-name date ("Dec 22, 1975") is scrubbed only when labelled.
+# - The redaction token doubles as Novi's signal: Rule 21 tells Novi
+#   that seeing it means an identifier was removed, so Novi flags it
+#   once in plain words instead of asking what it was.
+PHI_REDACTION = "[identifier removed — use OPTN ID only]"
+
+_SSN_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
+_PHONE_RE = re.compile(
+    r"(?<!\d)(?:\+?1[\s.\-]?)?(?:\(\d{3}\)\s*|\d{3}[\s.\-])\d{3}[\s.\-]\d{4}(?!\d)"
+)
+_MRN_RE = re.compile(
+    r"(?i)\b(?:mrn|mr\s*#|medical\s+record(?:\s+no\.?|\s+number)?"
+    r"|record\s*(?:no\.?|number))\s*[:#]?\s*\d[\d\s\-]*\d"
+)
+_DOB_MONTH_RE = re.compile(
+    r"(?i)\b(?:dob|date\s+of\s+birth|birth\s*date|born)\s*[:#]?\s*"
+    r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+    r"\s+\d{1,2},?\s+\d{4}\b"
+)
+_DOB_NUM_RE = re.compile(
+    r"(?i)\b(?:dob|date\s+of\s+birth|birth\s*date|born)\s*[:#]?\s*"
+    r"\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}\b"
+)
+# Bare full numeric date. In a donor chat message this shape is almost
+# always a date of birth; admission and echo dates in this app are
+# written without a year ("Dec 10") or as ISO timestamps, which this
+# does not match.
+_BARE_DATE_RE = re.compile(r"\b\d{1,2}[/\-]\d{1,2}[/\-]\d{4}\b")
+
+_PHI_PATTERNS = (_SSN_RE, _PHONE_RE, _MRN_RE, _DOB_MONTH_RE, _DOB_NUM_RE, _BARE_DATE_RE)
+
+
+def scrub_phi_text(text):
+    """Redact obvious patient identifiers from free text.
+
+    Returns (scrubbed_text, found_any). OPTN IDs are never touched:
+    no pattern matches a bare 6-digit number, and a labelled MRN is
+    the only number scrubbed on the strength of its label.
+    """
+    if not isinstance(text, str) or not text:
+        return text, False
+    found = False
+    out = text
+    for pat in _PHI_PATTERNS:
+        out, n = pat.subn(PHI_REDACTION, out)
+        if n:
+            found = True
+    return out, found
+
+
+def scrub_phi_value(obj, _skip_keys=("optnId",)):
+    """Recursively redact identifier patterns from string values in a
+    payload (handover donor records, vision-read strings). Returns
+    (scrubbed_obj, found_any). The value under an "optnId" key is
+    never touched — it is the working donor identifier, not PHI to
+    remove. Keys are never scrubbed; only values.
+    """
+    if isinstance(obj, dict):
+        found = False
+        clean = {}
+        for k, v in obj.items():
+            if k in _skip_keys:
+                clean[k] = v
+                continue
+            cv, f = scrub_phi_value(v, _skip_keys)
+            if f:
+                found = True
+            clean[k] = cv
+        return clean, found
+    if isinstance(obj, list):
+        found = False
+        clean = []
+        for v in obj:
+            cv, f = scrub_phi_value(v, _skip_keys)
+            if f:
+                found = True
+            clean.append(cv)
+        return clean, found
+    if isinstance(obj, str):
+        return scrub_phi_text(obj)
+    return obj, False
+
+
+def scrubbed_out(value):
+    """True if a scrubbed string value is nothing but the redaction
+    token — i.e. the original value WAS an identifier, not a clinical
+    value that happened to contain one. Used for vision-read strings
+    (drip names, vent model): those are dropped, not kept redacted."""
+    return isinstance(value, str) and value.strip() == PHI_REDACTION
+
 
 # ---------------------------------------------------------------- learning loop
 # Novi learns from de-identified donor cases coordinators opt in to share.
@@ -386,6 +494,8 @@ def claude_reply(messages, system=None):
 
 PHOTO_SYSTEM = (
     "You read a photo of a hospital bedside monitor and/or IV drip labels for a brain-dead organ donor. "
+    "Do not read, repeat, or return any patient name, medical record number (MRN), or date of birth "
+    "visible in the photo. Return only the clinical values and drip labels listed below. "
     "Return ONLY a JSON object of the form {\"values\": {...}, \"drips\": [...]} — no other text. "
     "values uses these exact keys when visible: artSbp, artDbp, cuffSbp, cuffDbp, map, hr, spo2, cvp, peep, tv, fio2, pao2, paco2, ph, na, k, lactate, glucose, uo, lvef, sf. "
     "Values are numbers only (FiO2 as a percent, e.g. 40, not 0.40). Omit any value you cannot read clearly — never guess. "
@@ -400,6 +510,8 @@ PHOTO_SYSTEM = (
 # screens (or nothing is readable) — the client shows a retake message.
 AUTO_PHOTO_SYSTEM = (
     "You read a photo of a hospital screen for a brain-dead organ donor. "
+    "Do not read, repeat, or return any patient name, medical record number (MRN), or date of birth "
+    "visible in the photo. Return only the clinical values and drip labels listed below. "
     "First identify the screen: \"monitor\" (bedside vital-signs monitor and/or IV drip labels), "
     "\"vent\" (mechanical ventilator screen), or \"flotrac\" (Edwards FloTrac / Vigileo / HemoSphere hemodynamic monitor). "
     "If the image is none of these, return {\"kind\": \"unknown\", \"values\": {}}. "
@@ -418,6 +530,8 @@ AUTO_PHOTO_SYSTEM = (
 
 VENT_PHOTO_SYSTEM = (
     "You read a photo of a mechanical ventilator screen for a brain-dead organ donor. "
+    "Do not read, repeat, or return any patient name, medical record number (MRN), or date of birth "
+    "visible in the photo. Return only the clinical values listed below. "
     "Return ONLY a JSON object of the form {\"values\": {...}, \"lessCertain\": [...]} — no other text. "
     "Ventilator screens differ by brand (Servo-i/U, Puritan Bennett 980, Hamilton, Drager Evita/V500, GE Carescape) — "
     "read the numbers as displayed, with their on-screen labels. "
@@ -458,6 +572,8 @@ VENT_UNMAPPED_STR = {
 
 FLOTRAC_PHOTO_SYSTEM = (
     "You read a photo of an Edwards FloTrac / Vigileo (or HemoSphere) monitor screen for a brain-dead organ donor. "
+    "Do not read, repeat, or return any patient name, medical record number (MRN), or date of birth "
+    "visible in the photo. Return only the clinical values listed below. "
     "Return ONLY a JSON object of the form {\"values\": {...}, \"lessCertain\": [...]} — no other text. "
     "Read the numbers as displayed, with their on-screen labels. "
     "values uses these exact keys when visible: co (cardiac output, L/min), ci (cardiac index, L/min/m2), "
@@ -915,9 +1031,24 @@ async def chat(request: Request, authorization: str = Header(None)):
             {"ok": False, "error": "messages must be a non-empty list of {role, content}."}
         )
 
+    # PHI: scrub identifiers out of the coordinator's messages before
+    # anything reaches Claude. Donors are OPTN ID only — a bare 6-digit
+    # OPTN ID is never touched by the scrubber. The redaction token is
+    # left in place so Novi (Rule 21) can flag it once in plain words.
+    phi_scrubbed = False
+    safe_messages = []
+    for m in messages:
+        if m.get("role") == "user":
+            clean_content, found = scrub_phi_text(m["content"])
+            if found:
+                phi_scrubbed = True
+            safe_messages.append({"role": "user", "content": clean_content})
+        else:
+            safe_messages.append(m)
+
     try:
         # Shared-case evidence rides in the system prompt as descriptive
-        # context only — it never changes the 20 rules or the guide. If
+        # context only — it never changes the 21 rules or the guide. If
         # the stats read fails, the chat still works without evidence.
         system = None
         try:
@@ -934,13 +1065,14 @@ async def chat(request: Request, authorization: str = Header(None)):
             )
         except Exception:
             system = None
-        reply = claude_reply(messages, system=system)
+        reply = claude_reply(safe_messages, system=system)
     except Exception:
         return JSONResponse(ASSISTANT_NOT_CONNECTED)
     if not reply or not reply.strip():
         return JSONResponse(ASSISTANT_NOT_CONNECTED)
     clean, recommendation = extract_recommendation(reply)
-    return {"ok": True, "reply": clean, "recommendation": recommendation}
+    return {"ok": True, "reply": clean, "recommendation": recommendation,
+            "phiScrubbed": phi_scrubbed}
 
 
 PHOTO_VALUE_KEYS = (
@@ -1020,7 +1152,13 @@ async def photo_read(request: Request, authorization: str = Header(None)):
         for key, (label, unit) in str_defs.items():
             v = values.get(key)
             if isinstance(v, str) and v.strip():
-                clean_unmapped.append({"key": key, "label": label, "value": v.strip()[:40], "unit": unit})
+                # PHI: a vent model / mode / I:E string never legitimately
+                # contains an identifier — if one is in there, drop the
+                # value instead of persisting identifier text.
+                sv, found = scrub_phi_text(v.strip()[:40])
+                if found:
+                    continue
+                clean_unmapped.append({"key": key, "label": label, "value": sv, "unit": unit})
         known_keys = set(PHOTO_VALUE_KEYS) | set(num_defs) | set(str_defs)
         less = parsed.get("lessCertain") or []
         if isinstance(less, list):
@@ -1032,9 +1170,15 @@ async def photo_read(request: Request, authorization: str = Header(None)):
     for d in drips:
         if not isinstance(d, dict) or not d.get("name"):
             continue
+        # PHI: a drip label never legitimately contains an identifier.
+        # If the vision read put one in the name, drop the drip rather
+        # than persisting identifier text.
+        dname, found = scrub_phi_text(str(d["name"])[:80])
+        if found:
+            continue
         amt = d.get("amount")
         clean_drips.append({
-            "name": str(d["name"])[:80],
+            "name": dname,
             "amount": amt if isinstance(amt, (int, float)) else None,
             "unit": (str(d.get("unit") or "")[:20] or None),
         })
@@ -1059,6 +1203,11 @@ async def create_handoff(request: Request, authorization: str = Header(None)):
         return JSONResponse(
             {"ok": False, "error": "A donor record with an OPTN ID is required."}
         )
+    # PHI: redact identifier patterns out of the donor record's free
+    # text (intervention lines, close-case notes, admit/PMH "other"
+    # fields, fluids/meds free text) before it is stored. The OPTN ID
+    # is the working donor identifier and is never touched.
+    donor, phi_scrubbed = scrub_phi_value(donor)
     try:
         payload = json.dumps(donor)
     except Exception:
@@ -1088,7 +1237,8 @@ async def create_handoff(request: Request, authorization: str = Header(None)):
         conn.commit()
     finally:
         conn.close()
-    return {"ok": True, "code": code, "expiresAt": expires_at}
+    return {"ok": True, "code": code, "expiresAt": expires_at,
+            "phiScrubbed": phi_scrubbed}
 
 
 @app.get("/api/handoff/{code}")

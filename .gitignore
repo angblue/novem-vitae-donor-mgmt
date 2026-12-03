@@ -2,3 +2,5 @@ venv/
 __pycache__/
 *.db
 *.pyc
+node_modules/
+tests/node_modules/

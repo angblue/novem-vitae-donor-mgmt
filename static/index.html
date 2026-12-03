@@ -640,7 +640,7 @@
 
       <div class="card">
         <h3>Vitals, labs &amp; vent</h3>
-        <div class="photo-btn-row"><button type="button" class="btn-secondary" id="d-photo-btn">📷 Take a photo</button><button type="button" class="btn-secondary" id="d-photo-upload-btn">🖼 Upload screenshot</button> <span class="dash-note">Snap the monitor, ventilator, or FloTrac screen — or upload a screenshot of one. Novi figures out which screen it is and checks each number before it fills in.</span></div>
+        <div class="photo-btn-row"><button type="button" class="btn-secondary" id="d-photo-btn">📷 Take a photo</button><button type="button" class="btn-secondary" id="d-photo-upload-btn">🖼 Upload screenshot</button> <span class="dash-note">Snap the monitor, ventilator, or FloTrac screen — or upload a screenshot of one. Novi figures out which screen it is and checks each number before it fills in. Keep the monitor header — patient name and MRN — out of frame.</span></div>
         <input type="file" id="d-photo-input" accept="image/*" capture="environment" class="hidden">
         <input type="file" id="d-photo-input-upload" accept="image/*" class="hidden">
         <div class="vital-group"><h4>Blood pressure &amp; heart</h4>
@@ -912,12 +912,12 @@
         <img src="/static/novi-cat.webp" alt="Novi the cat" class="novi-standalone">
         <button class="novi-bubble" id="send-to-novi-btn">Send to Novi</button>
       </div>
-      <p class="dash-note">Compiles the profile and vitals above into case text and sends it through the normal chat, so Novi reasons over it with the 20 rules and the guide.</p>
+      <p class="dash-note">Compiles the profile and vitals above into case text and sends it through the normal chat, so Novi reasons over it with the 21 rules and the guide.</p>
       <div class="photo-modal hidden" id="d-photo-modal">
         <div class="photo-card">
           <h3>Take a photo</h3>
           <div id="d-photo-step1">
-            <p class="dash-note">Snap the bedside monitor or the drip labels. The photo is sent to Novi to read — nothing fills in until you check the numbers and tap Confirm all.</p>
+            <p class="dash-note">Snap the bedside monitor or the drip labels. The photo is sent to Novi to read — nothing fills in until you check the numbers and tap Confirm all. Keep the patient name and MRN at the top of the screen out of the photo.</p>
             <img id="d-photo-preview" class="hidden" alt="Photo preview" style="width:100%;height:auto;border-radius:8px;margin:8px 0">
             <div style="display:flex;gap:10px;flex-wrap:wrap">
               <button type="button" class="btn-primary" id="d-photo-pick">Take or choose a photo</button>
@@ -1087,6 +1087,7 @@
         <button class="btn-secondary" id="clear-btn">Clear chat</button>
       </div>
       <div class="error" id="chat-error"></div>
+      <div class="dash-note" id="chat-phi-note"></div>
     </div>
   </div>
 
@@ -1264,6 +1265,7 @@ async function sendChat() {
   const text = $('chat-input').value.trim();
   if (!text) return;
   $('chat-error').textContent = '';
+  $('chat-phi-note').textContent = '';
   $('send-btn').disabled = true;
   messages.push({role: 'user', content: text});
   addMsg('user', text, false);
@@ -1277,6 +1279,9 @@ async function sendChat() {
       $('chat-error').textContent = res.body.message || res.body.error || 'Something went wrong.';
       messages.pop();
       return;
+    }
+    if (res.body.phiScrubbed) {
+      $('chat-phi-note').textContent = 'An identifier was removed from your message before it reached Novi — donors are OPTN ID only.';
     }
     messages.push({role: 'assistant', content: res.body.reply});
     const msgDiv = addMsg('assistant', res.body.reply, true);

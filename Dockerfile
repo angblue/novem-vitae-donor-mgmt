@@ -2,7 +2,7 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY server.py system-prompt.md donor-management-guide.md sample-cases.json issue_code.py ./
+COPY server.py nv_security.py system-prompt.md donor-management-guide.md sample-cases.json issue_code.py ./
 COPY static ./static/
 # novi-cat.webp is served from static/ by the app; ensure it is present.
 ENV PORT=8000

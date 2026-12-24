@@ -115,3 +115,39 @@ It prints the code. (Or `POST /api/admin/issue-code` with
   redirects (Rule 16).
 - If the guide does not cover a question, the assistant says so and
   escalates instead of guessing (Rule 14).
+
+## Security / privacy (Dec 23, 2026 audit fixes)
+
+Shared controls live in `nv_security.py` (canonical Novem module, plus
+`scrub_phi` and `RateLimiter` additions):
+
+- Security headers on every response (HSTS, CSP, frame deny, nosniff,
+  referrer, permissions); `/docs`, `/redoc`, `/openapi.json` disabled.
+- PHI gateway before model/storage: chat, handoff, share-case, admin
+  note and model output are scrubbed/rejected for SSN, labelled MRN,
+  DOB (numeric + month-name), phone, email, street address, and
+  **labelled names** ("patient John Smith", "name: Jane Doe"). A bare
+  unlabelled name is still not reliably detectable — OPTN ID only.
+- Photos: raw photo is never stored, logged, or sent to the vision
+  model. Server-side in memory: EXIF orientation baked in, metadata
+  stripped by re-encoding to a fresh JPEG, downscaled to max 1600px,
+  optional top-header-band mask (`maskHeader`), raw discarded, fail
+  closed if undecodable. Identifier text in model output is
+  scrubbed/dropped before return.
+  **Remaining gap:** no OCR library is available in this deployment,
+  so identifier text *visible in the pixels* (name/MRN in a monitor
+  header left in frame) is not OCR-redacted before the vision model.
+  Keep the header out of frame or use the mask. Do not claim "photos
+  scrub PHI" until OCR redaction lands.
+- Audit log (`audit_log` table): actor/action/referral_id/ts + counts
+  only, never PHI payloads.
+- Auth: failed signin/signup/admin attempts rate-limited (10/15 min
+  per IP+identity, then 429). Session cookie `dm_session` is HttpOnly
+  Secure SameSite=Lax; Bearer tokens still accepted so existing
+  seat-code accounts keep working, and the frontend migrates legacy
+  localStorage tokens to the cookie then deletes them.
+- Named roles: seat users are `coordinator` (`users.role`); `admin`
+  is the ADMIN_KEY holder. No MFA/SSO yet.
+- Tests: `venv/bin/python tests/test_phi.py`,
+  `venv/bin/python tests/test_security.py` (synthetic EXIF photo,
+  headers, cookie, rate limit), `node tests/frontend.test.js`.

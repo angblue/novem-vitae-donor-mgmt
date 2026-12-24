@@ -184,9 +184,14 @@ def _scrub_cases():
          lambda t: t == "BD declared 2026-12-01T08:45"),
         ("month-day without year untouched", "echo due Dec 10",
          lambda t: t == "echo due Dec 10"),
-        # Documented limit: a bare patient NAME cannot be detected.
-        ("name NOT caught (known limit)", "patient John Smith, MAP 58",
-         lambda t: t == "patient John Smith, MAP 58"),
+        # Labelled names are caught (Dec 23 audit fix); a bare
+        # unlabelled name remains a documented limit.
+        ("labelled name caught", "patient John Smith, MAP 58",
+         lambda t: "John Smith" not in t and TOK in t and "MAP 58" in t),
+        ("name: label caught", "name: Jane Doe, MAP 58",
+         lambda t: "Jane Doe" not in t and TOK in t),
+        ("bare name NOT caught (known limit)", "John Smith, MAP 58",
+         lambda t: t == "John Smith, MAP 58"),
     ]
     for name, text, pred in cases:
         out, found = server.scrub_phi_text(text)
@@ -261,7 +266,14 @@ check("chat: no auth rejected", status == 401)
 # ---------------------------------------------------------------- 3. /api/photo-read
 
 print("\n== /api/photo-read ==")
-img = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+# Real synthetic image: the server now decodes/re-encodes every photo
+# and refuses undecodable ones (fail closed, never forwards raw).
+import base64 as _b64
+import io as _io
+from PIL import Image as _Image
+_buf = _io.BytesIO()
+_Image.new("RGB", (64, 48), (20, 40, 60)).save(_buf, format="JPEG")
+img = "data:image/jpeg;base64," + _b64.b64encode(_buf.getvalue()).decode()
 PHOTO_REPLY.update({
     "values": {"map": 58, "hr": 118},
     "drips": [

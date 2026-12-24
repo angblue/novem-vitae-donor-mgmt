@@ -14,8 +14,11 @@ Management Assistant design doc, Section 2. The knowledge base is
 donor-management-guide.md — the approved Novem Vitae Donor Management
 Guide, copied verbatim. Neither file's clinical content is edited here.
 """
+import base64
 import calendar
+import io
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -30,6 +33,8 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+import nv_security
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "donor-mgmt.db")
@@ -84,8 +89,9 @@ ASSISTANT_NOT_CONNECTED = {
 # intervention line, and a monitor photo can show one in its header.
 # The scrubber below redacts obvious identifier patterns before any
 # text is sent to Claude or stored. It is pattern-based, not perfect:
-# - A patient NAME typed in free text cannot be reliably detected, so
-#   names are NOT caught by these patterns. Rule 21 tells Novi never
+# - A LABELLED patient name ("patient John Smith", "name: Jane Doe")
+#   is caught by nv_security; a bare unlabelled name cannot be
+#   reliably detected and is NOT caught. Rule 21 tells Novi never
 #   to ask for, repeat, or store one, and the photo buttons tell
 #   coordinators to keep the monitor header out of frame.
 # - A bare 6-digit number is NEVER scrubbed: that is the OPTN ID shape
@@ -140,7 +146,11 @@ def scrub_phi_text(text):
         out, n = pat.subn(PHI_REDACTION, out)
         if n:
             found = True
-    return out, found
+    # Central PHI gateway (nv_security): labelled names, email, street
+    # address, month-name dates. Bare unlabelled names remain a known
+    # limit — not reliably detectable by patterns.
+    out, nv_found = nv_security.scrub_phi(out, token=PHI_REDACTION)
+    return out, found or nv_found
 
 
 def scrub_phi_value(obj, _skip_keys=("optnId",)):
@@ -254,6 +264,10 @@ def init_db():
             payload TEXT,
             received_at TEXT
         );
+        CREATE TABLE IF NOT EXISTS audit_log (
+            id INTEGER PRIMARY KEY, ts REAL, actor TEXT, action TEXT,
+            referral_id TEXT, detail TEXT
+        );
         CREATE TABLE IF NOT EXISTS dataset_meta (
             key TEXT PRIMARY KEY,
             value TEXT
@@ -271,6 +285,17 @@ def init_db():
             conn.execute(
                 "INSERT OR REPLACE INTO dataset_meta (key, value) VALUES ('dataset_version', ?)",
                 (str(SHARE_SCHEMA_VERSION),),
+            )
+    except Exception:
+        pass
+    # Named roles: every seat user is a 'coordinator'; 'admin' is the
+    # ADMIN_KEY holder (issue-code endpoint). Column added in place so
+    # existing accounts/seat codes keep working.
+    try:
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(users)")]
+        if "role" not in cols:
+            conn.execute(
+                "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'coordinator'"
             )
     except Exception:
         pass
@@ -344,11 +369,35 @@ def issue_code(note=""):
     return code
 
 
-def get_user_by_token(authorization):
-    """Resolve a Bearer token to a user row, or None."""
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
-    token = authorization[len("Bearer "):].strip()
+SESSION_COOKIE = "dm_session"
+# Auth rate limits: failed signin/signup/admin attempts per IP+identity.
+AUTH_LIMITER = nv_security.RateLimiter(max_events=10, window_seconds=900)
+
+
+def audit(actor, action, referral_id="", detail=""):
+    """Audit log: actor/action/referral_id/ts only — never PHI payloads.
+    detail carries counts/flags only (e.g. 'phi_hits=2')."""
+    nv_security.AuditLog(DB_PATH).log(actor, action, referral_id, detail)
+
+
+def client_ip(request):
+    fwd = request.headers.get("x-forwarded-for", "") if request else ""
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request and request.client else "unknown"
+
+
+def request_token(authorization=None, request=None):
+    if authorization and authorization.startswith("Bearer "):
+        return authorization[len("Bearer "):].strip()
+    if request is not None:
+        return (request.cookies.get(SESSION_COOKIE) or "").strip()
+    return ""
+
+
+def get_user_by_token(authorization, request=None):
+    """Resolve a Bearer token or session cookie to a user row, or None."""
+    token = request_token(authorization, request)
     if not token:
         return None
     conn = get_db()
@@ -363,8 +412,8 @@ def get_user_by_token(authorization):
         conn.close()
 
 
-def require_auth(authorization):
-    user = get_user_by_token(authorization)
+def require_auth(authorization, request=None):
+    user = get_user_by_token(authorization, request)
     if not user:
         raise HTTPException(status_code=401, detail={"ok": False, "error": "unauthorized"})
     return user
@@ -384,6 +433,7 @@ def user_public(user):
         "email": user["email"],
         "seatEnd": user["seat_end"],
         "seatActive": seat_active(user["seat_end"]),
+        "role": user.get("role") or "coordinator",
     }
 
 
@@ -603,6 +653,58 @@ UNMAPPED_DEFS = {
 }
 
 
+# ---------------------------------------------------------------- photo pipeline
+# Raw photos are NEVER stored, logged, or sent to the vision model.
+# Server-side, in memory only: decode -> apply EXIF orientation ->
+# convert RGB -> optional header-band mask -> downscale (max 1600px)
+# -> re-encode as a fresh JPEG (no EXIF/ICC/comment metadata survives
+# a re-encode). Only the processed image goes to the model; the raw
+# bytes are dropped. FAIL CLOSED: if Pillow is unavailable or the
+# image cannot be decoded, the photo is refused, never forwarded raw.
+# REMAINING GAP (documented): no OCR library is available in this
+# deployment (pytesseract needs a tesseract binary; easyocr is a heavy
+# ML dependency), so identifier TEXT VISIBLE in the pixels (e.g. a
+# patient name/MRN in a monitor header left in frame) is not
+# OCR-redacted before the vision model. Mitigations: the keep-header-
+# out-of-frame instruction, the optional header mask, model prompt
+# forbidding identifier reads, and scrubbing/dropping identifier text
+# from the model output before return/storage.
+PHOTO_MAX_DIM = 1600
+PHOTO_HEADER_MASK_FRACTION = 0.12
+
+
+def process_photo(image_b64, mask_header=False):
+    """Return (processed_b64, "image/jpeg"). Raises ValueError on any
+    undecodable/unsupported image — callers must not fall back to raw."""
+    try:
+        raw = base64.b64decode(image_b64, validate=True)
+    except Exception:
+        raise ValueError("photo is not valid base64")
+    if len(raw) > 6_000_000:
+        raise ValueError("photo too large")
+    try:
+        from PIL import Image, ImageDraw, ImageOps
+    except Exception:
+        raise ValueError("photo processing unavailable")
+    try:
+        with Image.open(io.BytesIO(raw)) as img:
+            img.load()
+            img = ImageOps.exif_transpose(img)  # bake orientation in
+            img = img.convert("RGB")  # fresh pixel buffer, no metadata
+    except Exception:
+        raise ValueError("photo could not be decoded")
+    finally:
+        del raw  # raw bytes discarded, never persisted
+    if mask_header:
+        band = max(1, int(img.height * PHOTO_HEADER_MASK_FRACTION))
+        ImageDraw.Draw(img).rectangle([0, 0, img.width, band], fill=(0, 0, 0))
+    if max(img.size) > PHOTO_MAX_DIM:
+        img.thumbnail((PHOTO_MAX_DIM, PHOTO_MAX_DIM), Image.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=85)  # no exif/icc/comment args
+    return base64.b64encode(buf.getvalue()).decode("ascii"), "image/jpeg"
+
+
 def claude_read_photo(image_b64, mime, kind="monitor"):
     """Vision call: read monitor / drip values from a photo. Returns raw reply text."""
     system = {"vent": VENT_PHOTO_SYSTEM, "flotrac": FLOTRAC_PHOTO_SYSTEM, "auto": AUTO_PHOTO_SYSTEM}.get(kind, PHOTO_SYSTEM)
@@ -645,13 +747,22 @@ def assistant_available():
 
 # ---------------------------------------------------------------- app
 
-app = FastAPI(title="Novem Vitae Donor Management Assistant")
+app = FastAPI(
+    title="Novem Vitae Donor Management Assistant",
+    docs_url=None, redoc_url=None, openapi_url=None,
+)
+nv_security.add_security_headers(app)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "https://donormgmt.novemvitae.org",
+        "https://novem-vitae-donor-mgmt.onrender.com",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
@@ -677,6 +788,13 @@ async def signup(request: Request):
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
     seat_code = (data.get("seatCode") or "").strip().upper()
+    limit_key = "signup:" + client_ip(request) + ":" + email
+    if not AUTH_LIMITER.allow(limit_key):
+        audit(email or "unknown", "signup_rate_limited")
+        return JSONResponse(
+            {"ok": False, "error": "Too many attempts. Try again in 15 minutes."},
+            status_code=429,
+        )
 
     if "@" not in email or "." not in email.split("@")[-1]:
         return JSONResponse({"ok": False, "error": "Enter a valid email address."})
@@ -693,8 +811,10 @@ async def signup(request: Request):
             "SELECT * FROM seat_codes WHERE code = ?", (seat_code,)
         ).fetchone()
         if not row:
+            AUTH_LIMITER.record(limit_key)
             return JSONResponse({"ok": False, "error": "Seat code not found."})
         if row["used_by"] is not None:
+            AUTH_LIMITER.record(limit_key)
             return JSONResponse(
                 {"ok": False, "error": "That seat code has already been used."}
             )
@@ -726,7 +846,13 @@ async def signup(request: Request):
         conn.commit()
     finally:
         conn.close()
-    return {"ok": True, "token": token, "email": email, "seatEnd": seat_end}
+    AUTH_LIMITER.reset(limit_key)
+    audit(email, "signup", detail="role=coordinator")
+    resp = JSONResponse(
+        {"ok": True, "token": token, "email": email, "seatEnd": seat_end,
+         "role": "coordinator"}
+    )
+    return nv_security.set_session_cookie(resp, SESSION_COOKIE, token)
 
 
 @app.post("/api/signin")
@@ -734,7 +860,13 @@ async def signin(request: Request):
     data = await request.json()
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
-
+    limit_key = "signin:" + client_ip(request) + ":" + email
+    if not AUTH_LIMITER.allow(limit_key):
+        audit(email or "unknown", "signin_rate_limited")
+        return JSONResponse(
+            {"ok": False, "error": "Too many attempts. Try again in 15 minutes."},
+            status_code=429,
+        )
     conn = get_db()
     try:
         row = conn.execute(
@@ -742,7 +874,11 @@ async def signin(request: Request):
         ).fetchone()
     finally:
         conn.close()
-    if not row or hash_password(password, row["salt"]) != row["password_hash"]:
+    if not row or not hmac.compare_digest(
+        hash_password(password, row["salt"]), row["password_hash"]
+    ):
+        AUTH_LIMITER.record(limit_key)
+        audit(email or "unknown", "signin_failed")
         return JSONResponse(
             {"ok": False, "error": "Email or password didn't match."}
         )
@@ -756,31 +892,44 @@ async def signin(request: Request):
         conn.commit()
     finally:
         conn.close()
-    return {
+    AUTH_LIMITER.reset(limit_key)
+    audit(row["email"], "signin")
+    resp = JSONResponse({
         "ok": True,
         "token": token,
         "email": row["email"],
         "seatEnd": row["seat_end"],
         "seatActive": seat_active(row["seat_end"]),
-    }
+        "role": row["role"] if "role" in row.keys() else "coordinator",
+    })
+    return nv_security.set_session_cookie(resp, SESSION_COOKIE, token)
 
 
 @app.post("/api/signout")
-def signout(authorization: str = Header(None)):
-    user = require_auth(authorization)
-    token = authorization[len("Bearer "):].strip()
+def signout(request: Request, authorization: str = Header(None)):
+    user = require_auth(authorization, request)
+    token = request_token(authorization, request)
     conn = get_db()
     try:
         conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
         conn.commit()
     finally:
         conn.close()
-    return {"ok": True}
+    audit(user["email"], "signout")
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(SESSION_COOKIE, path="/", httponly=True,
+                       secure=True, samesite="lax")
+    return resp
 
 
 @app.get("/api/me")
-def me(authorization: str = Header(None)):
-    return user_public(require_auth(authorization))
+def me(request: Request, authorization: str = Header(None)):
+    user = require_auth(authorization, request)
+    resp = JSONResponse(user_public(user))
+    token = request_token(authorization, request)
+    if token:
+        nv_security.set_session_cookie(resp, SESSION_COOKIE, token)
+    return resp
 
 
 def _share_forbidden_scan(obj):
@@ -1012,7 +1161,7 @@ def extract_recommendation(reply):
 
 @app.post("/api/chat")
 async def chat(request: Request, authorization: str = Header(None)):
-    user = require_active_seat(require_auth(authorization))
+    user = require_active_seat(require_auth(authorization, request))
     data = await request.json()
     messages = data.get("messages")
 
@@ -1038,13 +1187,13 @@ async def chat(request: Request, authorization: str = Header(None)):
     phi_scrubbed = False
     safe_messages = []
     for m in messages:
-        if m.get("role") == "user":
-            clean_content, found = scrub_phi_text(m["content"])
-            if found:
-                phi_scrubbed = True
-            safe_messages.append({"role": "user", "content": clean_content})
-        else:
-            safe_messages.append(m)
+        clean_content, found = scrub_phi_text(m["content"])
+        if found:
+            phi_scrubbed = True
+        safe_messages.append({"role": m["role"], "content": clean_content})
+    audit(user["email"], "chat",
+          detail="phi_hits=%d" % nv_security.phi_hits(
+              [m["content"] for m in messages]))
 
     try:
         # Shared-case evidence rides in the system prompt as descriptive
@@ -1070,7 +1219,12 @@ async def chat(request: Request, authorization: str = Header(None)):
         return JSONResponse(ASSISTANT_NOT_CONNECTED)
     if not reply or not reply.strip():
         return JSONResponse(ASSISTANT_NOT_CONNECTED)
+    reply, _ = scrub_phi_text(reply)  # scrub model output before return
     clean, recommendation = extract_recommendation(reply)
+    if recommendation:
+        for _k in ("text", "drug", "target"):
+            if recommendation.get(_k):
+                recommendation[_k] = scrub_phi_text(recommendation[_k])[0]
     return {"ok": True, "reply": clean, "recommendation": recommendation,
             "phiScrubbed": phi_scrubbed}
 
@@ -1084,7 +1238,7 @@ PHOTO_VALUE_KEYS = (
 
 @app.post("/api/photo-read")
 async def photo_read(request: Request, authorization: str = Header(None)):
-    user = require_active_seat(require_auth(authorization))
+    user = require_active_seat(require_auth(authorization, request))
     data = await request.json()
     image = data.get("image") or ""
     if not isinstance(image, str) or not image.startswith("data:image/"):
@@ -1101,8 +1255,22 @@ async def photo_read(request: Request, authorization: str = Header(None)):
     kind = data.get("kind") or "monitor"
     if kind not in ("monitor", "vent", "flotrac", "auto"):
         kind = "monitor"
+    # Process server-side; raw photo is discarded and never stored,
+    # logged, or sent to the model. Fail closed if processing fails.
     try:
-        reply = claude_read_photo(b64, mime, kind=kind)
+        processed_b64, processed_mime = process_photo(
+            b64, mask_header=bool(data.get("maskHeader"))
+        )
+    except ValueError:
+        audit(user["email"], "photo_rejected", detail="kind=" + kind)
+        return JSONResponse(
+            {"ok": False, "error": "That photo could not be processed safely. "
+             "Try a JPEG or PNG screenshot instead."}
+        )
+    del b64, image
+    audit(user["email"], "photo_read", detail="kind=" + kind)
+    try:
+        reply = claude_read_photo(processed_b64, processed_mime, kind=kind)
     except Exception:
         return JSONResponse(ASSISTANT_NOT_CONNECTED)
     try:
@@ -1180,7 +1348,7 @@ async def photo_read(request: Request, authorization: str = Header(None)):
         clean_drips.append({
             "name": dname,
             "amount": amt if isinstance(amt, (int, float)) else None,
-            "unit": (str(d.get("unit") or "")[:20] or None),
+            "unit": (scrub_phi_text(str(d.get("unit") or "")[:20])[0] or None),
         })
     if kind != "monitor":
         clean_drips = []  # ventilator / FloTrac photos have no drip labels
@@ -1196,7 +1364,7 @@ async def create_handoff(request: Request, authorization: str = Header(None)):
     session to import the donor. Codes expire after 24 hours and can
     only be claimed once. Codes and payloads are never logged.
     """
-    user = require_active_seat(require_auth(authorization))
+    user = require_active_seat(require_auth(authorization, request))
     data = await request.json()
     donor = data.get("donor")
     if not isinstance(donor, dict) or not (donor.get("optnId") or "").strip():
@@ -1237,14 +1405,17 @@ async def create_handoff(request: Request, authorization: str = Header(None)):
         conn.commit()
     finally:
         conn.close()
+    audit(user["email"], "handoff_create",
+          referral_id=str(donor.get("optnId") or "")[:40],
+          detail="phi_scrubbed=%s" % phi_scrubbed)
     return {"ok": True, "code": code, "expiresAt": expires_at,
             "phiScrubbed": phi_scrubbed}
 
 
 @app.get("/api/handoff/{code}")
-def claim_handoff(code: str, authorization: str = Header(None)):
+def claim_handoff(code: str, request: Request, authorization: str = Header(None)):
     """Claim a handover code once and receive the donor record."""
-    user = require_active_seat(require_auth(authorization))
+    user = require_active_seat(require_auth(authorization, request))
     code = (code or "").strip().upper()
     conn = get_db()
     try:
@@ -1286,6 +1457,10 @@ def claim_handoff(code: str, authorization: str = Header(None)):
         conn.commit()
     finally:
         conn.close()
+    # Re-scrub on claim in case a pre-fix payload was stored.
+    donor, _ = scrub_phi_value(donor)
+    audit(user["email"], "handoff_claim",
+          referral_id=str(donor.get("optnId") or "")[:40])
     return {"ok": True, "donor": donor}
 
 
@@ -1297,7 +1472,7 @@ async def share_case(request: Request, authorization: str = Header(None)):
     validates the payload shape strictly and rejects anything
     identifier-shaped. Re-sharing the same case ID is idempotent.
     """
-    user = require_active_seat(require_auth(authorization))
+    user = require_active_seat(require_auth(authorization, request))
     try:
         data = await request.json()
     except Exception:
@@ -1310,6 +1485,12 @@ async def share_case(request: Request, authorization: str = Header(None)):
     clean, err = validate_share_case(data)
     if err:
         return JSONResponse({"ok": False, "error": err})
+    if nv_security.reject_phi(clean):
+        audit(user["email"], "share_case_rejected", detail="phi_gateway")
+        return JSONResponse(
+            {"ok": False, "error": "Share payload contains identifier-shaped "
+             "text. Nothing identifiable may be shared."}
+        )
     conn = get_db()
     try:
         existing = conn.execute(
@@ -1332,14 +1513,15 @@ async def share_case(request: Request, authorization: str = Header(None)):
         conn.commit()
     finally:
         conn.close()
+    audit(user["email"], "share_case")
     return {"ok": True, "caseId": clean["caseId"], "duplicate": False}
 
 
 @app.get("/api/case-stats")
-def case_stats(authorization: str = Header(None)):
+def case_stats(request: Request, authorization: str = Header(None)):
     """Aggregates over shared cases only — counts ride with every rate.
     Empty aggregates (not errors) when nothing has been shared yet."""
-    user = require_active_seat(require_auth(authorization))
+    user = require_active_seat(require_auth(authorization, request))
     conn = get_db()
     try:
         stats = compute_case_stats(conn)
@@ -1358,12 +1540,21 @@ def case_stats(authorization: str = Header(None)):
 @app.post("/api/admin/issue-code")
 async def admin_issue_code(request: Request):
     data = await request.json()
-    admin_key = os.environ.get("ADMIN_KEY")
-    if not admin_key or data.get("adminKey") != admin_key:
+    limit_key = "admin:" + client_ip(request)
+    if not AUTH_LIMITER.allow(limit_key):
+        audit("admin", "admin_rate_limited")
+        return JSONResponse({"ok": False, "error": "too many attempts"},
+                            status_code=429)
+    if not nv_security.code_ok(str(data.get("adminKey") or ""), "ADMIN_KEY"):
+        AUTH_LIMITER.record(limit_key)
+        audit("admin", "admin_issue_code_failed")
         return JSONResponse(
             {"ok": False, "error": "admin disabled"}, status_code=403
         )
-    code = issue_code(data.get("note") or "")
+    AUTH_LIMITER.reset(limit_key)
+    note = scrub_phi_text(str(data.get("note") or ""))[0][:200]
+    code = issue_code(note)
+    audit("admin", "admin_issue_code", detail="role=admin")
     return {"ok": True, "code": code}
 
 

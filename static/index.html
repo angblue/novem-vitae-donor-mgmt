@@ -918,6 +918,8 @@
           <h3>Take a photo</h3>
           <div id="d-photo-step1">
             <p class="dash-note">Snap the bedside monitor or the drip labels. The photo is sent to Novi to read — nothing fills in until you check the numbers and tap Confirm all. Keep the patient name and MRN at the top of the screen out of the photo.</p>
+            <label class="dash-note" style="display:block;margin:8px 0"><input type="checkbox" id="d-photo-mask-header"> Mask the top header band before Novi reads it (covers where a patient name/MRN usually sits; may also cover top-row values)</label>
+            <p class="dash-note">The server strips photo metadata (EXIF), shrinks and re-encodes the photo, and discards the original — it is never stored. It cannot yet blank out identifier text visible in the picture itself, so keep the header out of frame or tick the mask.</p>
             <img id="d-photo-preview" class="hidden" alt="Photo preview" style="width:100%;height:auto;border-radius:8px;margin:8px 0">
             <div style="display:flex;gap:10px;flex-wrap:wrap">
               <button type="button" class="btn-primary" id="d-photo-pick">Take or choose a photo</button>
@@ -1099,7 +1101,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-let token = localStorage.getItem('dm_token') || '';
+let token = localStorage.getItem('dm_token') || ''; // legacy only: migrated to an HttpOnly cookie on first /api/me, then removed
 let messages = []; // {role, content} — the whole case conversation
 let mode = 'signin'; // or 'signup'
 
@@ -1158,8 +1160,8 @@ $('auth-submit').addEventListener('click', async () => {
     const body = mode === 'signup' ? {email, password, seatCode} : {email, password};
     const res = await api(path, {method: 'POST', body: JSON.stringify(body)});
     if (!res.body.ok) { $('auth-error').textContent = res.body.error || 'Something went wrong.'; return; }
-    token = res.body.token;
-    localStorage.setItem('dm_token', token);
+    token = ''; // session lives in the HttpOnly cookie the server just set
+    localStorage.removeItem('dm_token');
     showChat(res.body.email, res.body.seatEnd);
   } catch (e) {
     $('auth-error').textContent = 'Could not reach the server. Try again.';
@@ -3181,7 +3183,7 @@ $('d-photo-close').addEventListener('click', photoHide);
 $('d-photo-pick').addEventListener('click', () => $(photoSource === 'upload' ? 'd-photo-input-upload' : 'd-photo-input').click());
 function sendPhotoRead() {
   $('d-photo-status').textContent = 'Sending the photo to Novi.';
-  api('/api/photo-read', {method:'POST', body: JSON.stringify({image: photoDataUrl, kind: photoKind})}).then(res => {
+  api('/api/photo-read', {method:'POST', body: JSON.stringify({image: photoDataUrl, kind: photoKind, maskHeader: !!($('d-photo-mask-header') && $('d-photo-mask-header').checked)})}).then(res => {
     if (!res.body.ok) { $('d-photo-status').textContent = 'Novi could not read that photo: ' + (res.body.error || 'try again.'); return; }
     /* One-photo button: Novi identifies the screen. "unknown" means the
        image is none of the three screens — show a retake message and
@@ -4260,10 +4262,9 @@ setInterval(() => { renderDueList(); renderTriage(); }, 60000);
 /* ---- restore session ---- */
 (async () => {
   loadSampleCases();
-  if (!token) { showAuth(); return; }
   try {
-    const res = await api('/api/me');
-    if (res.body.ok) showChat(res.body.email, res.body.seatEnd);
+    const res = await api('/api/me'); // cookie session, or legacy token (migrated server-side)
+    if (res.body.ok) { token = ''; localStorage.removeItem('dm_token'); showChat(res.body.email, res.body.seatEnd); }
     else { token = ''; localStorage.removeItem('dm_token'); showAuth(); }
   } catch (e) { showAuth(); }
 })();
